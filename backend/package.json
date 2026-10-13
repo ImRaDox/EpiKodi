@@ -12,5 +12,8 @@
   "type": "module",
   "devDependencies": {
     "vitest": "^5.0.4"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3"
   }
 }
