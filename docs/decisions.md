@@ -1,40 +1,50 @@
-# Décisions 
+          florian@Florians-MacBook-Pro
+ /\_/\    day  mercredi 14 octobre
+( o.o )   up  1 day, 12 hours, 33 mins
+ > ^ <    pkg  111 (brew), 64 (brew-cask)
+          ssd  342.74 GiB / 460.43 GiB (74%) - apfs [Read-only]
+          ram  12.99 GiB / 16.00 GiB (81%)
+          
+                                  
+                                  
 
-## 1. Application web plutôt que logiciel natif (C++)
+EpiKodi on  feature/server [!?] 
+❯ npm start
+npm error code ENOENT
+npm error syscall open
+npm error path /Users/florian/epitech/EpiKodi/package.json
+npm error errno -2
+npm error enoent Could not read package.json: Error: ENOENT: no such file or directory, open '/Users/florian/epitech/EpiKodi/package.json'
+npm error enoent This is related to npm not being able to find a file.
+npm error enoent
+npm error A complete log of this run can be found in: /Users/florian/.npm/_logs/2026-10-14T09_14_41_947Z-debug-0.log
 
-- **Décision :** EpiKodi est une application web : un serveur sur le PC, une interface consultée dans un navigateur.
-- **Pourquoi :** la bibliothèque doit être accessible depuis un téléphone sans rien installer, et je maîtrise mieux l'écosystème web pour avancer vite sur plusieurs mois.
-- **Écarté :** application C++ native (plus proche de Kodi, mais interface et accès réseau beaucoup plus lourds à mettre en place).
+EpiKodi on  feature/server [!?] 
+❯ cd backend
 
-## 2. Backend en Node.js
+EpiKodi/backend on  feature/server [!?] is 📦 v1.0.0 via  v26.7.0 
+❯ npm start 
 
-- **Décision :** Node.js (modules ES), un seul langage (JavaScript) du serveur à l'interface.
-- **Écarté :** TypeScript pour l'instant, le temps de prendre en main les bases du web.
+> backend@1.0.0 start
+> node server.ts
 
-## 3. Express ou Fastify : à trancher
+Server listening on http://0.0.0.0:3000
+^C
 
-- **Statut :** non décidé, à choisir avant d'écrire l'API.
-- **Pistes :** Express (très répandu, beaucoup de ressources) ou Fastify (plus performant, validation intégrée).
+EpiKodi/backend on  main is 📦 v1.0.0 via  v26.7.0 took 11m3s 
+❯ git switch main                                                                    
+Already on 'main'
+Your branch is up to date with 'origin/main'.
 
-## 4. SQLite avec better-sqlite3
+EpiKodi/backend on  main is 📦 v1.0.0 via  v26.7.0 
+❯ >....                                                                                                                                   
 
-- **Décision :** SQLite via `better-sqlite3`.
-- **Pourquoi :** un seul fichier de base, aucun serveur à installer, largement suffisant pour une bibliothèque personnelle. L'API synchrone de better-sqlite3 est simple à lire.
-- **Écarté :** PostgreSQL / MySQL (un serveur à installer et administrer pour rien à cette échelle) ; `node:sqlite` (intégré à Node mais plus récent, moins de documentation).
+- **Décision :** une branche par sujet (`feature/…`, `fix/…`, `ci/…`), une PR, un merge sur `main` avec **Squash and merge** (un commit par PR).
+- **Pourquoi :** `main` reste toujours dans un état qui fonctionne, et chaque PR raconte une seule chose. Le squash garde un historique lisible (une ligne par fonctionnalité) et évite qu'un commit intermédiaire cassé atterrisse sur `main`. Le détail des commits reste consultable dans la PR.
+- **Écarté :** « Create a merge commit » (historique encombré de commits de fusion) et « Rebase and merge » (garde tous les commits de travail sur `main`).
 
-## 5. Métadonnées via TMDB
+## 10. Lecture des vidéos : lecture directe, remux, transcodage
 
-- **Décision :** API TMDB v3, clé lue depuis un fichier `.env` (jamais commité).
-- **Pourquoi :** gratuite, très complète (affiche, synopsis, casting, note), en français.
-- **Contrainte :** l'attribution TMDB est obligatoire (voir le README).
-
-## 6. Tests avec Vitest, développement guidé par les tests
-
-- **Décision :** Vitest, un fichier de test à côté de chaque fichier de code. Les tests n'appellent jamais la vraie API TMDB : on injecte un faux `fetch`.
-- **Pourquoi :** tests rapides et reproductibles, sans réseau ni clé API. Les dossiers de test sont temporaires (`mkdtemp`) et la base de test est en mémoire.
-
-## 7. Intégration continue avec GitHub Actions
-
-- **Décision :** à chaque PR vers `main`, `npm ci` puis `npm test` dans `backend/`.
-- **Pourquoi :** le code est déjà sur GitHub, rien à héberger. `npm ci` installe exactement ce qu'indique `package-lock.json`, donc des résultats reproductibles.
-- **Limite :** nous n'avons pas les droits administrateur pour rendre le check obligatoire. Règle d'équipe de remplacement : on ne merge qu'une PR dont la CI est verte.
+- **Décision :** choisir le mode selon le fichier (analyse avec `ffprobe`) : lecture directe (MP4 H.264 + AAC), remux (MKV H.264 + AAC), transcodage audio (AC3/DTS), transcodage vidéo (HEVC/VC-1). Requêtes HTTP Range pour la lecture directe, HLS pour le transcodage.
+- **Pourquoi :** environ 80 % de ma bibliothèque est en MKV, donc la compatibilité MKV est dans le MVP.
+- **Mesure :** transcodage sur mon Mac à 20× en temps réel sur une scène simple, 7× sur une scène chargée : assez rapide pour du direct.

@@ -6,15 +6,6 @@ Media center web inspiré de Kodi : scanne un dossier de films, récupère leurs
 
 Périmètre et priorités : [`scope.md`](scope.md). Choix techniques : [`docs/decisions.md`](docs/decisions.md).
 
-## Lancer le projet
-
-```bash
-cd backend
-npm install
-cp .env.example .env    # puis renseigner TMDB_TOKEN dans .env
-npm test
-```
-
 ## TMDB
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.

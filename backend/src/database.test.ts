@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createDatabase, saveMovie, getMovieByPath, listMovies } from './database.ts';
+import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById } from './database.ts';
 
 // API à écrire dans database.js :
 //
@@ -125,5 +125,20 @@ describe('listMovies', () => {
     const chemins = listMovies(db).map((film) => film.filePath);
 
     expect(chemins).toEqual([TROPA.filePath, INCEPTION.filePath, NON_IDENTIFIE.filePath]);
+  });
+});
+
+describe('getMovieById', () => {
+  test('renvoie le film qui a cet id', () => {
+    saveMovie(db, { filePath: '/films/A.mkv', parsedTitle: 'A', parsedYear: null });
+    saveMovie(db, { filePath: '/films/B.mkv', parsedTitle: 'B', parsedYear: 2001 });
+ 
+    const film = getMovieById(db, 2);
+ 
+    expect(film).toMatchObject({ id: 2, filePath: '/films/B.mkv', parsedTitle: 'B', parsedYear: 2001 });
+  });
+ 
+  test('renvoie null quand aucun film n\'a cet id', () => {
+    expect(getMovieById(db, 42)).toBeNull();
   });
 });

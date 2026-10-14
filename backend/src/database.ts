@@ -13,8 +13,6 @@ export type Movie = {
     rating: number | null;
 };
 
-// Ce qu'on fournit pour enregistrer : filePath, parsedTitle et parsedYear sont obligatoires,
-// le reste est facultatif (le `?` rend une propriété facultative).
 export type NewMovie = {
     filePath: string;
     parsedTitle: string | null;
@@ -72,6 +70,11 @@ export function saveMovie(db: Database.Database, film: NewMovie): void {
 
 export function getMovieByPath(db: Database.Database, filePath: string): Movie | null {
     const film = db.prepare('SELECT * FROM movies WHERE filePath = ?').get(filePath) as Movie | undefined;
+    return film ?? null;
+}
+
+export function getMovieById(db: Database.Database, id: number): Movie | null {
+    const film = db.prepare('SELECT * FROM movies WHERE id = ?').get(id) as Movie | undefined;
     return film ?? null;
 }
 
