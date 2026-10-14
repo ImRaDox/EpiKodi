@@ -1,0 +1,104 @@
+import { describe, test, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import type { Movie } from './types.ts';
+import { MovieCard } from './MovieCard';
+
+// <MovieCard movie={movie} />
+//   Affiche un film sous forme de carte :
+//     - le titre : celui de TMDB s'il existe, sinon celui deviné depuis le nom du fichier
+//     - l'affiche (une <img>, alt = le titre) ; sans affiche, le texte « Pas d'affiche »
+//     - l'année : celle de la date de sortie TMDB (4 premiers caractères), sinon l'année
+//       devinée depuis le nom du fichier, sinon rien
+//     - la note sur 10, arrondie à une décimale, au format « ★ 8.3 » ; sans note, rien
+
+function makeMovie(overrides: Partial<Movie> = {}): Movie {
+    return {
+        id: 1,
+        parsedTitle: 'Inception',
+        parsedYear: 2010,
+        tmdbId: 27205,
+        title: 'Inception',
+        overview: 'Un voleur qui s\'infiltre dans les rêves.',
+        posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
+        releaseDate: '2010-07-15',
+        rating: 8.3,
+        ...overrides,
+    };
+}
+
+describe('MovieCard : titre', () => {
+    test('affiche le titre TMDB', () => {
+        render(<MovieCard movie={makeMovie({ title: 'Le Titre TMDB', parsedTitle: 'Titre Fichier' })} />);
+
+        expect(screen.getByText('Le Titre TMDB')).toBeInTheDocument();
+        expect(screen.queryByText('Titre Fichier')).not.toBeInTheDocument();
+    });
+
+    test('affiche le titre du fichier quand le film n\'est pas identifié', () => {
+        render(<MovieCard movie={makeMovie({ title: null, parsedTitle: 'Truc Introuvable' })} />);
+
+        expect(screen.getByText('Truc Introuvable')).toBeInTheDocument();
+    });
+});
+
+describe('MovieCard : affiche', () => {
+    test('affiche l\'image avec le titre comme texte alternatif', () => {
+        render(<MovieCard movie={makeMovie()} />);
+
+        const image = screen.getByRole('img', { name: 'Inception' });
+        expect(image).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w500/inception.jpg');
+    });
+
+    test('sans affiche, montre « Pas d\'affiche » et aucune image', () => {
+        render(<MovieCard movie={makeMovie({ posterUrl: null })} />);
+
+        expect(screen.queryByRole('img')).not.toBeInTheDocument();
+        expect(screen.getByText('Pas d\'affiche')).toBeInTheDocument();
+    });
+});
+
+describe('MovieCard : année', () => {
+    test('prend l\'année de la date de sortie TMDB', () => {
+        render(<MovieCard movie={makeMovie({ releaseDate: '1950-08-25', parsedYear: 1951 })} />);
+
+        expect(screen.getByText('1950')).toBeInTheDocument();
+    });
+
+    test('à défaut, prend l\'année devinée depuis le nom du fichier', () => {
+        render(<MovieCard movie={makeMovie({ releaseDate: null, parsedYear: 2007 })} />);
+
+        expect(screen.getByText('2007')).toBeInTheDocument();
+    });
+
+    test('n\'affiche aucune année quand on n\'en connaît pas', () => {
+        render(<MovieCard movie={makeMovie({ releaseDate: null, parsedYear: null })} />);
+
+        expect(screen.queryByText(/^\d{4}$/)).not.toBeInTheDocument();
+    });
+});
+
+describe('MovieCard : note', () => {
+    test('affiche la note avec une étoile', () => {
+        render(<MovieCard movie={makeMovie({ rating: 8.3 })} />);
+
+        expect(screen.getByText('★ 8.3')).toBeInTheDocument();
+    });
+
+    test('arrondit la note à une décimale', () => {
+        render(<MovieCard movie={makeMovie({ rating: 7.862 })} />);
+
+        expect(screen.getByText('★ 7.9')).toBeInTheDocument();
+    });
+
+    test('garde une décimale même pour une note ronde', () => {
+        render(<MovieCard movie={makeMovie({ rating: 8 })} />);
+
+        expect(screen.getByText('★ 8.0')).toBeInTheDocument();
+    });
+
+    test('sans note, n\'affiche pas d\'étoile', () => {
+        render(<MovieCard movie={makeMovie({ rating: null })} />);
+
+        expect(screen.queryByText(/★/)).not.toBeInTheDocument();
+    });
+});

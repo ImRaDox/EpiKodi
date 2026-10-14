@@ -1,0 +1,120 @@
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import type { Movie } from './types.ts';
+import App from './App.tsx';
+
+// <App fetchFn={fetchFn} />
+//   Page principale. Au démarrage, elle charge la bibliothèque avec fetchFn('/api/movies')
+//   (par défaut le vrai fetch du navigateur ; les tests passent un faux).
+//
+//   Trois états :
+//     - chargement : affiche « Chargement… » tant que la réponse n'est pas arrivée
+//     - succès     : affiche la grille des films (MovieGrid), « Chargement… » disparaît
+//     - erreur     : affiche « Impossible de charger la bibliothèque » (role="alert")
+//                    quand le serveur répond une erreur HTTP ou ne répond pas du tout
+//
+//   Le titre « EpiKodi » est toujours affiché.
+
+function makeMovie(id: number, title: string): Movie {
+    return {
+        id,
+        parsedTitle: title,
+        parsedYear: null,
+        tmdbId: null,
+        title,
+        overview: null,
+        posterUrl: null,
+        releaseDate: null,
+        rating: null,
+    };
+}
+
+// Faux fetch qui répond 200 avec ces films.
+function fauxFetch(movies: Movie[]) {
+    return vi.fn(async (_url: string) =>
+        new Response(JSON.stringify(movies), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+        }),
+    );
+}
+
+describe('App : chargement', () => {
+    test('affiche « Chargement… » tant que la réponse n\'est pas arrivée', () => {
+        // Une promesse qui ne se résout jamais : la réponse n'arrive pas.
+        const fetchFn = vi.fn((_url: string) => new Promise<Response>(() => {}));
+
+        render(<App fetchFn={fetchFn} />);
+
+        expect(screen.getByText('Chargement…')).toBeInTheDocument();
+    });
+
+    test('interroge l\'API une seule fois, sur /api/movies', async () => {
+        const fetchFn = fauxFetch([makeMovie(1, 'Inception')]);
+
+        render(<App fetchFn={fetchFn} />);
+        await screen.findByText('Inception');
+
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+        expect(fetchFn).toHaveBeenCalledWith('/api/movies');
+    });
+
+    test('affiche toujours le titre EpiKodi', () => {
+        const fetchFn = vi.fn((_url: string) => new Promise<Response>(() => {}));
+
+        render(<App fetchFn={fetchFn} />);
+
+        expect(screen.getByRole('heading', { name: 'EpiKodi' })).toBeInTheDocument();
+    });
+});
+
+describe('App : succès', () => {
+    test('affiche les films reçus', async () => {
+        const fetchFn = fauxFetch([makeMovie(1, 'Inception'), makeMovie(2, 'Tropa de Elite')]);
+
+        render(<App fetchFn={fetchFn} />);
+
+        expect(await screen.findByText('Inception')).toBeInTheDocument();
+        expect(screen.getByText('Tropa de Elite')).toBeInTheDocument();
+    });
+
+    test('fait disparaître « Chargement… » une fois les films arrivés', async () => {
+        const fetchFn = fauxFetch([makeMovie(1, 'Inception')]);
+
+        render(<App fetchFn={fetchFn} />);
+        await screen.findByText('Inception');
+
+        expect(screen.queryByText('Chargement…')).not.toBeInTheDocument();
+    });
+
+    test('affiche le message de bibliothèque vide quand l\'API renvoie une liste vide', async () => {
+        const fetchFn = fauxFetch([]);
+
+        render(<App fetchFn={fetchFn} />);
+
+        expect(await screen.findByText('Aucun film dans la bibliothèque')).toBeInTheDocument();
+    });
+});
+
+describe('App : erreurs', () => {
+    test('affiche une erreur quand le serveur répond une erreur HTTP', async () => {
+        const fetchFn = vi.fn(async (_url: string) => new Response('', { status: 500 }));
+
+        render(<App fetchFn={fetchFn} />);
+
+        const alerte = await screen.findByRole('alert');
+        expect(alerte).toHaveTextContent('Impossible de charger la bibliothèque');
+        expect(screen.queryByText('Chargement…')).not.toBeInTheDocument();
+    });
+
+    test('affiche une erreur quand le serveur est injoignable', async () => {
+        const fetchFn = vi.fn(async (_url: string): Promise<Response> => {
+            throw new Error('réseau coupé');
+        });
+
+        render(<App fetchFn={fetchFn} />);
+
+        const alerte = await screen.findByRole('alert');
+        expect(alerte).toHaveTextContent('Impossible de charger la bibliothèque');
+    });
+});
