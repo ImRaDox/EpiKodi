@@ -1,6 +1,33 @@
 import Database from 'better-sqlite3';
 
-export function createDatabase(chemin = ':memory:') {
+export type Movie = {
+    id: number;
+    filePath: string;
+    parsedTitle: string | null;
+    parsedYear: number | null;
+    tmdbId: number | null;
+    title: string | null;
+    overview: string | null;
+    posterUrl: string | null;
+    releaseDate: string | null;
+    rating: number | null;
+};
+
+// Ce qu'on fournit pour enregistrer : filePath, parsedTitle et parsedYear sont obligatoires,
+// le reste est facultatif (le `?` rend une propriété facultative).
+export type NewMovie = {
+    filePath: string;
+    parsedTitle: string | null;
+    parsedYear: number | null;
+    tmdbId?: number | null;
+    title?: string | null;
+    overview?: string | null;
+    posterUrl?: string | null;
+    releaseDate?: string | null;
+    rating?: number | null;
+};
+
+export function createDatabase(chemin: string = ':memory:'): Database.Database {
     const db = new Database(chemin);
     db.exec(`CREATE TABLE IF NOT EXISTS movies (
         id INTEGER PRIMARY KEY,
@@ -17,7 +44,7 @@ export function createDatabase(chemin = ':memory:') {
     return db;
 }
 
-export function saveMovie(db, film) {
+export function saveMovie(db: Database.Database, film: NewMovie): void {
     const donnees = {
         tmdbId: null,
         title: null,
@@ -43,11 +70,11 @@ export function saveMovie(db, film) {
     `).run(donnees);
 }
 
-export function getMovieByPath(db, filePath) {
-    const film = db.prepare('SELECT * FROM movies WHERE filePath = ?').get(filePath);
+export function getMovieByPath(db: Database.Database, filePath: string): Movie | null {
+    const film = db.prepare('SELECT * FROM movies WHERE filePath = ?').get(filePath) as Movie | undefined;
     return film ?? null;
 }
 
-export function listMovies(db) {
-    return db.prepare('SELECT * FROM movies ORDER BY id').all();
+export function listMovies(db: Database.Database): Movie[] {
+    return db.prepare('SELECT * FROM movies ORDER BY id').all() as Movie[];
 }

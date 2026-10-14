@@ -3,8 +3,8 @@ import path from 'node:path';
 
 const VIDEO_EXTENSIONS = ['.mp4', '.mkv'];
 
-export async function scanDirectory(dossier) {
-    const resultats = [];
+export async function scanDirectory(dossier: string): Promise<string[]> {
+    const resultats: string[] = [];
     const entrees = await readdir(dossier, { withFileTypes: true });
 
     for (const entree of entrees) {

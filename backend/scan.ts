@@ -1,4 +1,4 @@
-import { scanDirectory } from './src/scanner.js';
+import { scanDirectory } from './src/scanner.ts';
 
 const folderPath = process.argv[2];
 
@@ -11,6 +11,6 @@ try {
   const videos = await scanDirectory(folderPath);
   console.log(videos);
 } catch (err) {
-  console.error('Error reading directory:', err.message);
+  console.error('Error reading directory:', err instanceof Error ? err.message : err);
 }
 

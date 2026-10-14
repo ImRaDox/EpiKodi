@@ -1,5 +1,5 @@
-import { describe, test, expect, vi } from 'vitest';
-import { searchMovie } from './tmdb.js';
+import { describe, test, expect, vi, type Mock } from 'vitest';
+import { searchMovie, type FetchFn } from './tmdb.ts';
 
 // searchMovie(title, year, { fetchFn, token })
 //   - interroge GET https://api.themoviedb.org/3/search/movie
@@ -39,8 +39,8 @@ const REPONSE = {
 };
 
 // Fabrique un faux fetch qui renvoie `body`, comme le ferait le vrai.
-function fauxFetch(body, { ok = true, status = 200 } = {}) {
-  return vi.fn(async () => ({
+function fauxFetch(body: unknown, { ok = true, status = 200 } = {}) {
+  return vi.fn<FetchFn>(async () => ({
     ok,
     status,
     json: async () => body,
@@ -48,7 +48,7 @@ function fauxFetch(body, { ok = true, status = 200 } = {}) {
 }
 
 // Récupère l'URL (en objet URL) et les options du premier appel au faux fetch.
-function premierAppel(fetchFn) {
+function premierAppel(fetchFn: Mock<FetchFn>) {
   const [url, options] = fetchFn.mock.calls[0];
   return { url: new URL(String(url)), options };
 }
@@ -94,7 +94,7 @@ describe('searchMovie : résultat', () => {
       token: TOKEN_DE_TEST,
     });
 
-    expect(film.posterUrl).toBeNull();
+    expect(film?.posterUrl).toBeNull();
   });
 });
 

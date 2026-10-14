@@ -2,7 +2,7 @@ import path from 'node:path';
 
 const MIN_YEAR = 1888;
 
-export function parseFilename(filename) {
+export function parseFilename(filename: string): { title: string; year: number | null } {
     const maxYear = new Date().getFullYear() + 1;
 
     const nom = path.parse(filename).name.replace(/[._]/g, ' ');

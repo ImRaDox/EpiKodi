@@ -2,9 +2,9 @@ import { test, expect, beforeEach, afterEach } from 'vitest';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { scanDirectory } from './scanner.js';
+import { scanDirectory } from './scanner.ts';
 
-let dossierTest;
+let dossierTest: string;
 
 // Avant chaque test : un dossier temporaire vide, hors de ton projet.
 beforeEach(async () => {
@@ -17,7 +17,7 @@ afterEach(async () => {
 });
 
 // Crée de faux fichiers vides (et leurs sous-dossiers) dans le dossier de test.
-async function creerFichiers(fichiers) {
+async function creerFichiers(fichiers: string[]) {
   for (const relatif of fichiers) {
     const complet = path.join(dossierTest, relatif);
     await mkdir(path.dirname(complet), { recursive: true });

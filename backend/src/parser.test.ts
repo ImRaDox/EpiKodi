@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { parseFilename } from './parser.js';
+import { parseFilename } from './parser.ts';
 
 // parseFilename(nom) doit renvoyer { title, year }
 //   - title : le titre nettoyé (points et underscores remplacés par des espaces)

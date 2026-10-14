@@ -1,5 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { createDatabase, saveMovie, getMovieByPath, listMovies } from './database.js';
+import type Database from 'better-sqlite3';
+import { createDatabase, saveMovie, getMovieByPath, listMovies } from './database.ts';
 
 // API à écrire dans database.js :
 //
@@ -44,7 +45,7 @@ const NON_IDENTIFIE = {
   parsedYear: null,
 };
 
-let db;
+let db: Database.Database;
 
 // Avant chaque test : une base neuve, en mémoire, vide.
 beforeEach(() => {
@@ -86,7 +87,7 @@ describe('saveMovie / getMovieByPath', () => {
     const piege = { ...INCEPTION, title: 'L\'été "meurtrier"; DROP TABLE movies;--' };
     saveMovie(db, piege);
 
-    expect(getMovieByPath(db, piege.filePath).title).toBe(piege.title);
+    expect(getMovieByPath(db, piege.filePath)?.title).toBe(piege.title);
     expect(listMovies(db)).toHaveLength(1);
   });
 });
@@ -105,8 +106,8 @@ describe('saveMovie : re-scan', () => {
     saveMovie(db, { ...NON_IDENTIFIE, tmdbId: 99, title: 'Truc retrouvé', rating: 6.5 });
 
     const film = getMovieByPath(db, NON_IDENTIFIE.filePath);
-    expect(film.title).toBe('Truc retrouvé');
-    expect(film.tmdbId).toBe(99);
+    expect(film?.title).toBe('Truc retrouvé');
+    expect(film?.tmdbId).toBe(99);
     expect(listMovies(db)).toHaveLength(1);
   });
 });
