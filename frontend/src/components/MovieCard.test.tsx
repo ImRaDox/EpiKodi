@@ -1,7 +1,7 @@
-import { describe, test, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import type { Movie } from './types.ts';
-import { MovieCard } from './MovieCard';
+import type { Movie } from '../types.ts';
+import { MovieCard } from './MovieCard.tsx';
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 // <MovieCard movie={movie} />
 //   Affiche un film sous forme de carte :
@@ -100,5 +100,24 @@ describe('MovieCard : note', () => {
         render(<MovieCard movie={makeMovie({ rating: null })} />);
 
         expect(screen.queryByText(/★/)).not.toBeInTheDocument();
+    });
+});
+
+describe('MovieCard : sélection', () => {
+    test('le titre est un bouton qui appelle onSelect avec le film', () => {
+        const onSelect = vi.fn();
+        const film = makeMovie();
+        render(<MovieCard movie={film} onSelect={onSelect} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Inception' }));
+
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onSelect).toHaveBeenCalledWith(film);
+    });
+
+    test('sans onSelect, le titre n\'est pas un bouton', () => {
+        render(<MovieCard movie={makeMovie()} />);
+
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 });

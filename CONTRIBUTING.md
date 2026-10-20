@@ -4,12 +4,30 @@ Règles de travail. Les raisons des choix techniques sont dans [`docs/decisions.
 
 ## Installation
 
+Version de Node : celle de [`.nvmrc`](.nvmrc) (Node 24).
+
 ```bash
 cd backend
 npm install
-cp .env.example .env   # puis renseigner TMDB_TOKEN (ne jamais le commiter)
+cp .env.example .env   # puis renseigner TMDB_TOKEN et MEDIA_DIR (ne jamais le commiter)
 npm test
 npm run typecheck
+npm run sync           # synchronise MEDIA_DIR avec TMDB (ou : npm run sync -- <dossier>)
+npm start              # API sur http://localhost:3000
+
+cd ../frontend
+npm install
+npm test
+npm run lint
+npm run dev            # site sur http://localhost:5173
+```
+
+Pour lancer le serveur et le site ensemble, dans un seul terminal, depuis la racine du dépôt :
+
+```bash
+npm install            # une seule fois, installe l'outil qui lance les deux
+npm run dev            # API (port 3000) + site (http://localhost:5173) ; Ctrl + C arrête les deux
+npm run sync           # raccourci vers la synchronisation du backend
 ```
 
 ## Workflow Git

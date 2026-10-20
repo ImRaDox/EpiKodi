@@ -1,7 +1,7 @@
-import { describe, test, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
 import type { Movie } from './types.ts';
 import App from './App.tsx';
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 // <App fetchFn={fetchFn} />
 //   Page principale. Au démarrage, elle charge la bibliothèque avec fetchFn('/api/movies')
@@ -116,5 +116,56 @@ describe('App : erreurs', () => {
 
         const alerte = await screen.findByRole('alert');
         expect(alerte).toHaveTextContent('Impossible de charger la bibliothèque');
+    });
+});
+
+describe('App : fenêtre d\'un film', () => {
+    test('n\'affiche aucune fenêtre au départ', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+        await screen.findByText('Inception');
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    test('un clic sur un film ouvre sa fenêtre', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception'), makeMovie(2, 'Tropa de Elite')])} />);
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Tropa de Elite' }));
+
+        expect(screen.getByRole('dialog', { name: 'Tropa de Elite' })).toBeInTheDocument();
+        expect(screen.queryByRole('dialog', { name: 'Inception' })).not.toBeInTheDocument();
+    });
+
+    test('le bouton « Fermer » ferme la fenêtre', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Inception' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    test('la touche Échap ferme la fenêtre', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Inception' }));
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+});
+
+describe('App : attribution TMDB', () => {
+    test('affiche le pied de page TMDB pendant le chargement', () => {
+        render(<App fetchFn={() => new Promise<Response>(() => {})} />);
+
+        expect(screen.getByRole('contentinfo')).toBeInTheDocument();
+    });
+
+    test('affiche le pied de page TMDB une fois les films chargés', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+        await screen.findByText('Inception');
+
+        expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     });
 });

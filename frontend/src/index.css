@@ -108,8 +108,8 @@ img.poster {
     font-weight: 600;
     line-height: 1.25;
     overflow-wrap: anywhere;
-    /* au plus deux lignes, pour garder des cartes de hauteur régulière */
     display: -webkit-box;
+    line-clamp: 2;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
@@ -133,4 +133,161 @@ img.poster {
     color: var(--lampe);
     font-size: 0.875rem;
     font-weight: 600;
+}
+
+/* Carte cliquable : le bouton du titre couvre toute la carte */
+
+.card-bouton {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.card-bouton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+}
+
+.card-bouton:focus-visible {
+    outline: none;
+}
+
+.card-bouton:focus-visible::after {
+    outline: 2px solid var(--lampe);
+    outline-offset: 2px;
+}
+
+.poster {
+    transition: transform 150ms ease;
+}
+
+.card:hover .poster {
+    transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .poster {
+        transition: none;
+    }
+
+    .card:hover .poster {
+        transform: none;
+    }
+}
+
+/* Fenêtre d'un film : noir, sobre */
+
+.fond {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgb(0 0 0 / 0.75);
+    overflow-y: auto;
+}
+
+.fenetre {
+    display: grid;
+    gap: 0.75rem;
+    width: min(100%, 36rem);
+    max-height: 100%;
+    overflow-y: auto;
+    padding: 1.5rem;
+    border: 1px solid #2b2b2b;
+    border-radius: 0.25rem;
+    background: #000;
+    color: var(--ecran);
+}
+
+.fenetre p {
+    margin: 0;
+}
+
+.fenetre h2 {
+    margin: 0;
+    font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.fenetre-affiche {
+    width: 10rem;
+    aspect-ratio: 2 / 3;
+    margin: 0;
+    border-radius: 0.25rem;
+    background: #141414;
+}
+
+img.fenetre-affiche {
+    display: block;
+    object-fit: cover;
+}
+
+.fenetre-affiche-vide {
+    display: grid;
+    place-items: center;
+    border: 1px dashed #5a5a5a;
+    color: #8a8a8a;
+    font-size: 0.875rem;
+}
+
+.fenetre-annee {
+    color: #8a8a8a;
+}
+
+.fenetre-note {
+    font-weight: 600;
+}
+
+.fenetre a,
+.fenetre button {
+    padding: 0.5rem 1rem;
+    border: 1px solid #5a5a5a;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--ecran);
+    font: inherit;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.fenetre a:hover,
+.fenetre button:hover {
+    border-color: var(--ecran);
+    background: var(--ecran);
+    color: #000;
+}
+
+.fenetre :focus-visible {
+    outline-color: var(--ecran);
+}
+
+.tmdb-attribution {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 3rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--loge);
+    color: var(--voile);
+    font-size: 0.75rem;
+}
+
+.tmdb-attribution p {
+    margin: 0;
+}
+
+.tmdb-logo {
+    display: block;
+    height: 1rem;
+    width: auto;
 }

@@ -1,25 +1,21 @@
 {
   "name": "backend",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "start": "node server.ts",
+    "start": "node --env-file-if-exists=.env server.ts",
+    "sync": "node --env-file-if-exists=.env scripts/sync.ts",
     "test": "vitest run",
     "typecheck": "tsc"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "devDependencies": {
-    "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.5",
-    "typescript": "^7.0.2",
-    "vitest": "^5.0.4"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",
     "fastify": "^5.12.7"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.4"
   }
 }

@@ -1,0 +1,11 @@
+{
+  "name": "epikodi",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --kill-others --names api,site --prefix-colors cyan,magenta \"npm --prefix backend start\" \"npm --prefix frontend run dev\"",
+    "sync": "npm --prefix backend run sync"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}

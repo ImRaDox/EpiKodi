@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import type { Movie } from './types.ts';
+import type { Movie } from '../types.ts';
 import { letterboxdUrl } from './letterboxd.ts';
 
 // letterboxdUrl(movie)

@@ -4,7 +4,7 @@
 
 Media center web inspiré de Kodi : scanne un dossier de films, récupère leurs informations sur TMDB et les présente dans une bibliothèque consultable depuis un navigateur.
 
-Périmètre et priorités : [`scope.md`](scope.md). Choix techniques : [`docs/decisions.md`](docs/decisions.md).
+Périmètre et priorités : [`docs/scope.md`](docs/scope.md). Choix techniques : [`docs/decisions.md`](docs/decisions.md).
 
 ## TMDB
 

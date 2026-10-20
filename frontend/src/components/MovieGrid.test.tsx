@@ -1,7 +1,7 @@
-import { describe, test, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
-import type { Movie } from './types.ts';
-import { MovieGrid } from './MovieGrid';
+import type { Movie } from '../types.ts';
+import { MovieGrid } from './MovieGrid.tsx';
+import { describe, test, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 
 // <MovieGrid movies={movies} />
 //   Affiche la bibliothèque : une carte (MovieCard) par film, dans l'ordre reçu.
@@ -68,5 +68,19 @@ describe('MovieGrid : sans film', () => {
         render(<MovieGrid movies={[]} />);
 
         expect(screen.queryAllByRole('article')).toHaveLength(0);
+    });
+});
+
+describe('MovieGrid : sélection', () => {
+    test('un clic sur une carte appelle onSelect avec le bon film', () => {
+        const onSelect = vi.fn();
+        const premier = makeMovie(1, 'Inception');
+        const second = makeMovie(2, 'Tropa de Elite');
+        render(<MovieGrid movies={[premier, second]} onSelect={onSelect} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tropa de Elite' }));
+
+        expect(onSelect).toHaveBeenCalledTimes(1);
+        expect(onSelect).toHaveBeenCalledWith(second);
     });
 });
