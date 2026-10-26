@@ -3,6 +3,7 @@ import { MovieGrid } from './components/MovieGrid.tsx';
 import { MovieModal } from './components/MovieModal.tsx';
 import type { Movie } from './types.ts';
 import { TmdbAttribution } from './components/TmdbAttribution.tsx';
+import { SyncButton } from './components/SyncButton.tsx';
 
 type State =
     | { status: 'loading' }
@@ -10,12 +11,14 @@ type State =
     | { status: 'ready'; movies: Movie[] };
 
 type Props = {
-    fetchFn?: (url: string) => Promise<Response>;
+    // pour les tests
+    fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
 export default function App({ fetchFn = fetch }: Props) {
     const [state, setState] = useState<State>({ status: 'loading' });
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
+    const [version, setVersion] = useState(0);
 
     useEffect(() => {
         async function load() {
@@ -31,7 +34,7 @@ export default function App({ fetchFn = fetch }: Props) {
             }
         }
         load();
-    }, [fetchFn]);
+    }, [fetchFn, version]);
 
     return (
         <>
@@ -48,6 +51,7 @@ export default function App({ fetchFn = fetch }: Props) {
             {selectedMovie && (
                 <MovieModal movie={selectedMovie} onClose={() => setSelectedMovie(null)} />
             )}
+            <SyncButton fetchFn={fetchFn} onSynced={() => setVersion((v) => v + 1)} />
             <TmdbAttribution/>
         </>
     );

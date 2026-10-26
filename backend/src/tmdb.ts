@@ -7,13 +7,12 @@ export type TmdbMovie = {
     rating: number;
 };
 
-// Le strict nécessaire de fetch : le vrai fetch convient, et un faux fetch de test aussi.
+// pour les tests
 export type FetchFn = (
     url: URL,
     init: { headers: Record<string, string> },
 ) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
-// Un résultat tel que renvoyé par TMDB (seulement les champs utilisés).
 type TmdbResult = {
     id: number;
     title: string;
@@ -26,6 +25,7 @@ type TmdbResult = {
 export async function searchMovie(
     title: string,
     year: number | null,
+    // fetchFn et token : pour les tests
     { fetchFn = fetch, token = process.env.TMDB_TOKEN }: { fetchFn?: FetchFn; token?: string } = {},
 ): Promise<TmdbMovie | null> {
 

@@ -23,7 +23,7 @@ Le MVP est atteint quand un utilisateur peut :
 
 ## 4. Après le MVP (priorité moyenne)
 
-
+- Pouvoir changer les posters
 - Progression de lecture (reprendre là où on s'est arrêté)
 - Films vus / non vus, favoris, liste « à voir »
 - Choix de plusieurs dossiers sources depuis l'interface

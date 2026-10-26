@@ -33,26 +33,44 @@ export function MovieModal({ movie, onClose, onPlay }: Props) {
                 }
             }}
         >
-            <div role="dialog" aria-modal="true" aria-labelledby="titre-fenetre" className="fenetre">
+        <div role="dialog" aria-modal="true" aria-labelledby="titre-fenetre" className="fenetre">
+            <button type="button" className="fenetre-fermer" aria-label="Fermer" onClick={onClose}>
+                ✕
+            </button>
+
+            <div
+                className="fenetre-banniere"
+                aria-hidden="true"
+                style={movie.posterUrl ? { backgroundImage: `url(${movie.posterUrl})` } : undefined}
+            />
+
+            <div className="fenetre-entete">
                 {movie.posterUrl
                     ? <img className="fenetre-affiche" src={movie.posterUrl} alt={title ?? ''} />
                     : <p className="fenetre-affiche fenetre-affiche-vide">Pas d'affiche</p>}
-                <h2 id="titre-fenetre">{title}</h2>
-                {year && <p className="fenetre-annee">{year}</p>}
-                {movie.rating !== null && <p className="fenetre-note">★ {movie.rating.toFixed(1)}</p>}
-                <p>{movie.overview ?? 'Pas de résumé disponible.'}</p>
-                <a href={letterboxdUrl(movie)} target="_blank" rel="noopener noreferrer">
-                    Voir sur Letterboxd
-                </a>
-                {onPlay && (
-                    <button type="button" onClick={() => onPlay(movie)}>
-                        Lancer le film
-                    </button>
-                )}
-                <button type="button" onClick={onClose}>
-                    Fermer
-                </button>
+                <div>
+                    <h2 id="titre-fenetre">{title}</h2>
+                    <p className="fenetre-infos">
+                        {year && <span className="fenetre-annee">{year}</span>}
+                        {movie.rating !== null && <span className="fenetre-note">★ {movie.rating.toFixed(1)}</span>}
+                    </p>
+                </div>
             </div>
+
+            <div className="fenetre-corps">
+                <p className="fenetre-resume">{movie.overview ?? 'Pas de résumé disponible.'}</p>
+                <div className="fenetre-actions">
+                    {onPlay && (
+                        <button type="button" className="bouton-principal" onClick={() => onPlay(movie)}>
+                            Lancer le film
+                        </button>
+                    )}
+                    <a href={letterboxdUrl(movie)} target="_blank" rel="noopener noreferrer">
+                        Voir sur Letterboxd
+                    </a>
+                </div>
+            </div>
+        </div>
         </div>
     );
 }

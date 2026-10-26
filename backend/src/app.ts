@@ -1,13 +1,38 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type Database from 'better-sqlite3';
 import { getMovieById, listMovies, type Movie } from './database.ts';
+import { syncLibrary, type SyncSummary } from './sync.ts';
+
+export type SyncFn = (db: Database.Database, dossier: string) => Promise<SyncSummary>;
 
 function toPublicMovie({ filePath, ...movie }: Movie) {
     return movie;
 }
 
-export function buildApp(db: Database.Database): FastifyInstance {
+export function buildApp(db: Database.Database,
+    { mediaDir = null, syncFn = syncLibrary }: { mediaDir?: string | null; syncFn?: SyncFn } = {}): FastifyInstance {
+
     const app = Fastify();
+    
+    let syncEnCours = false;
+
+    app.post('/api/sync', async (request, reply) => {
+        if (mediaDir === null) {
+            return reply.status(500).send({ error: "MEDIA_DIR n'est pas configuré" });
+        }
+        if (syncEnCours) {
+            return reply.status(409).send({ error: 'Synchronisation déjà en cours' });
+        }
+        try {
+            syncEnCours = true;
+            return await syncFn(db, mediaDir);
+        } catch (error) {
+            console.error(error);
+            return reply.status(500).send({ error: 'La synchronisation a échoué' });
+        } finally {
+            syncEnCours = false;
+        }
+    });
 
     app.get('/api/movies', async () => {
         return listMovies(db).map(toPublicMovie);

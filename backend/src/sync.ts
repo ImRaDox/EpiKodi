@@ -5,7 +5,9 @@ import { getMovieByPath, saveMovie } from './database.ts';
 import type Database from 'better-sqlite3';
 
 export type SyncOptions = {
+    // pour les tests
     scanFn?: (dossier: string) => Promise<string[]>;
+    // pour les tests
     searchFn?: (title: string, year: number | null) => Promise<TmdbMovie | null>;
 };
 

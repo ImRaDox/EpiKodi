@@ -184,4 +184,18 @@ describe('MovieModal : fermeture', () => {
 
         expect(onClose).not.toHaveBeenCalled();
     });
+
+    test('le bouton « Fermer » est une croix', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('button', { name: 'Fermer' })).toHaveTextContent('✕');
+    });
+});
+
+describe('MovieModal : bannière', () => {
+    test('le fond flou tiré de l\'affiche est décoratif : une seule image est annoncée', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.getAllByRole('img')).toHaveLength(1);
+    });
 });

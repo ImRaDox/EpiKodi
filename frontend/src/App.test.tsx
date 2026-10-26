@@ -169,3 +169,33 @@ describe('App : attribution TMDB', () => {
         expect(screen.getByRole('contentinfo')).toBeInTheDocument();
     });
 });
+
+// <App /> affiche le bouton « Actualiser » (SyncButton). Après une synchronisation réussie,
+// la liste des films est rechargée (nouvel appel à GET /api/movies) et les nouveaux films apparaissent.
+
+describe('App : synchronisation', () => {
+    test('après « Actualiser », recharge la liste et affiche les nouveaux films', async () => {
+        let films = [makeMovie(1, 'Inception')];
+        const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+            if (url === '/api/sync') {
+                films = [...films, makeMovie(2, 'Tropa de Elite')];
+                return new Response(JSON.stringify({ identified: 1, unidentified: 0, skipped: 1, failed: 0 }), {
+                    status: 200,
+                    headers: { 'content-type': 'application/json' },
+                });
+            }
+            return new Response(JSON.stringify(films), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            });
+        });
+        render(<App fetchFn={fetchFn} />);
+        await screen.findByText('Inception');
+
+        fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
+
+        expect(await screen.findByText('Tropa de Elite')).toBeInTheDocument();
+        expect(fetchFn).toHaveBeenCalledWith('/api/sync', { method: 'POST' });
+        expect(fetchFn.mock.calls.filter(([url]) => url === '/api/movies')).toHaveLength(2);
+    });
+});
