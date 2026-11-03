@@ -4,6 +4,8 @@ import { MovieModal } from './components/MovieModal.tsx';
 import type { Movie } from './types.ts';
 import { TmdbAttribution } from './components/TmdbAttribution.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
+import { SearchBar } from './components/SearchBar.tsx';
+import { matchesSearch } from './lib/search.ts';
 
 type State =
     | { status: 'loading' }
@@ -19,6 +21,7 @@ export default function App({ fetchFn = fetch }: Props) {
     const [state, setState] = useState<State>({ status: 'loading' });
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
     const [version, setVersion] = useState(0);
+    const [search, setSearch] = useState('');
 
     useEffect(() => {
         async function load() {
@@ -36,9 +39,15 @@ export default function App({ fetchFn = fetch }: Props) {
         load();
     }, [fetchFn, version]);
 
-    return (
+    const visibles = state.status === 'ready' ? state.movies.filter((movie) => matchesSearch(movie, search)) : [];
+
+        return (
         <>
             <h1>EpiKodi</h1>
+            <div className="outils">
+                {state.status === 'ready' && <SearchBar value={search} onChange={setSearch} />}
+                <SyncButton fetchFn={fetchFn} onSynced={() => setVersion((v) => v + 1)} />
+            </div>
             {state.status === 'loading' && <p className="status">Chargement…</p>}
             {state.status === 'error' && (
                 <p role="alert" className="status status-erreur">
@@ -46,13 +55,14 @@ export default function App({ fetchFn = fetch }: Props) {
                 </p>
             )}
             {state.status === 'ready' && (
-                <MovieGrid movies={state.movies} onSelect={setSelectedMovie} />
+                visibles.length === 0 && search.trim() !== ''
+                    ? <p className="status">Aucun film ne correspond à « {search.trim()} »</p>
+                    : <MovieGrid movies={visibles} onSelect={setSelectedMovie} />
             )}
             {selectedMovie && (
                 <MovieModal movie={selectedMovie} onClose={() => setSelectedMovie(null)} />
             )}
-            <SyncButton fetchFn={fetchFn} onSynced={() => setVersion((v) => v + 1)} />
-            <TmdbAttribution/>
+            <TmdbAttribution />
         </>
     );
 }

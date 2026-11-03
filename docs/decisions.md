@@ -1,75 +1,92 @@
-# Décisions techniques
+# Mes choix techniques
 
-> Une ligne de contexte, la décision, l'alternative écartée et pourquoi. À compléter à chaque choix important.
-> Dernière mise à jour : 20/10/2026
+Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de côté.
 
-## 1. Application web plutôt que logiciel natif (C++)
+## 1. Un site web plutôt qu'un logiciel à installer
 
-- **Décision :** EpiKodi est une application web : un serveur sur le PC, une interface consultée dans un navigateur.
-- **Pourquoi :** la bibliothèque doit être accessible depuis un téléphone sans rien installer, et je maîtrise mieux l'écosystème web pour avancer vite sur plusieurs mois.
-- **Écarté :** application C++ native (plus proche de Kodi, mais interface et accès réseau beaucoup plus lourds à mettre en place).
+**Ce que j'ai choisi :** EpiKodi est un site. Un serveur tourne sur mon ordinateur, et je consulte ma bibliothèque de films dans un navigateur.
 
-## 2. Backend en Node.js avec TypeScript
+**Pourquoi :** je voulais pouvoir parcourir mes films depuis mon téléphone ou un autre ordinateur de la maison, sans rien installer dessus. Et je connais mieux le web que les autres technologies, donc j'avance plus vite.
 
-- **Décision :** Node.js (modules ES) en TypeScript. Node exécute directement les fichiers `.ts` (il ignore les types), et `tsc` ne sert qu'à vérifier les types, en local et dans la CI.
-- **Pourquoi :** le projet dure plusieurs mois et manipule des objets qui circulent partout (film, réponse TMDB, ligne de la base). Les types détectent les fautes de nom de propriété avant l'exécution : nous en avons eu un exemple réel (`film.poster_path` au lieu de `film.posterUrl`).
-- **Écarté :** JavaScript seul (plus rapide au début, mais ces erreurs ne seraient détectées que par les tests, ou pas du tout).
+**Ce que j'ai écarté :** un vrai logiciel comme Kodi, écrit en C++ par exemple. Ça aurait été plus proche de l'original, mais faire l'interface et l'accès depuis le téléphone m'aurait pris beaucoup plus de temps.
 
-## 3. Serveur API avec Fastify
+## 2. Node.js et TypeScript pour le serveur
 
-- **Décision :** Fastify pour exposer l'API HTTP.
-- **Pourquoi :** types TypeScript natifs, `app.inject` pour tester sans réseau ni port (comme les autres tests), plugins mûrs (fichiers statiques, CORS…), bonnes performances pour le streaming.
-- **Écarté :**
+**Ce que j'ai choisi :** le serveur tourne avec Node.js et il est écrit en TypeScript, comme le site.
 
-| Option | Raison du refus |
-|---|---|
-| Next.js | Pensé pour le rendu de pages et le serverless ; peu adapté à un serveur durable qui scanne, synchronise, lance FFmpeg et streame. |
-| NestJS | Repose sur les décorateurs, incompatibles avec l'exécution directe de TypeScript (`erasableSyntaxOnly`) ; trop lourd pour ce projet. |
-| Express | Très répandu mais pas de types natifs, validation et tests moins directs. |
-| Hono | Alternative crédible (légère, typée) ; Fastify retenu pour son écosystème de plugins. |
+**Pourquoi :** j'ai commencé le projet en JavaScript, puis on m'a conseillé de passer à TypeScript. J'ai suivi ce conseil parce que TypeScript est très utilisé en entreprise et demandé dans beaucoup d'offres : je voulais l'apprendre sur un vrai projet plutôt que dans un exercice.
 
-## 4. SQLite avec better-sqlite3
+**Ce que j'ai écarté :** rester en JavaScript, c'était plus simple au départ, mais je serais passé à côté d'un outil que je vais retrouver plus tard.
 
-- **Décision :** SQLite via `better-sqlite3`.
-- **Pourquoi :** un seul fichier de base, aucun serveur à installer, largement suffisant pour une bibliothèque personnelle. L'API synchrone de better-sqlite3 est simple à lire.
+## 3. Fastify pour l'API
 
-## 5. Les films non identifiés restent en base
+**Ce que j'ai choisi :** Fastify, pour créer les routes de mon serveur (`GET /api/movies`, `POST /api/sync`…).
 
-- **Décision :** si TMDB ne trouve rien, le film est quand même enregistré avec les champs TMDB à `null`.
-- **Pourquoi :** évite de réinterroger TMDB à chaque scan et permet de les afficher (titre deviné depuis le nom du fichier).
+**Pourquoi :** en cherchant sur internet, Fastify est ressorti comme le plus adapté à TypeScript. Il est aussi plus récent et plus rapide qu'Express, l'outil le plus utilisé pour ce genre de serveur.
 
-## 6. Métadonnées via TMDB
+**Ce que j'ai écarté :** Express. C'est le plus connu, avec beaucoup de tutoriels, mais il est plus ancien et moins pratique avec TypeScript.
 
-- **Décision :** API TMDB v3, clé lue depuis un fichier `.env` (jamais commité).
-- **Pourquoi :** gratuite, très complète (affiche, synopsis, casting, note), en français.
-- **Contrainte :** l'attribution TMDB est obligatoire (voir le README).
+## 4. SQLite pour la base de données
 
-## 7. Tests avec Vitest, développement guidé par les tests
+**Ce que j'ai choisi :** SQLite, avec la bibliothèque `better-sqlite3`.
 
-- **Décision :** Vitest, un fichier de test à côté de chaque fichier de code. Les tests n'appellent jamais la vraie API TMDB : on injecte un faux `fetch`.
-- **Pourquoi :** tests rapides et reproductibles, sans réseau ni clé API. Les dossiers de test sont temporaires (`mkdtemp`) et la base de test est en mémoire. Un test à côté de son fichier se met à jour en même temps que lui, et ses imports restent courts.
-- **Écarté :** un dossier `tests/` séparé (chaque test loin de son code, imports en `../../src/...`).
+**Pourquoi :** toute la base tient dans un seul fichier (`epikodi.sqlite`), sans serveur de base de données à installer ni à configurer. Pour une bibliothèque de films personnelle, c'est largement suffisant. Et si je veux repartir de zéro, je supprime le fichier et je relance une synchronisation.
 
-## 8. Intégration continue avec GitHub Actions
+**Ce que j'ai écarté :** PostgreSQL ou MySQL. Ce sont des bases plus puissantes, mais il faut installer et faire tourner un serveur à côté, ce qui est inutile pour quelques centaines de films.
 
-- **Décision :** à chaque PR vers `main`, deux jobs : `backend` (`npm ci`, vérification des types, tests) et `frontend` (`npm ci`, lint, tests, build).
-- **Pourquoi :** le code est déjà sur GitHub, rien à héberger. `npm ci` installe exactement ce qu'indique `package-lock.json`, donc des résultats reproductibles.
-- **Limite :** nous n'avons pas les droits administrateur pour rendre le check obligatoire. Règle d'équipe de remplacement : on ne merge qu'une PR dont la CI est verte.
-- **Incident (20/10/2026) :** le budget GitHub Actions de l'organisation EpitechPGE2-2026 est épuisé : les jobs ne démarrent plus (« The job was not started because an Actions budget is preventing further use »). Seuls les administrateurs de l'organisation peuvent le relever. En attendant, règle de remplacement : avant de merger, on lance en local les mêmes commandes que la CI (`backend` : `npm ci`, `npm run typecheck`, `npm test` ; `frontend` : `npm ci`, `npm run lint`, `npm test`, `npm run build`) et on colle le résumé en commentaire de la PR. Au retour du budget, on vérifie que les deux jobs repassent au vert sur `main`.
+## 5. TMDB pour les informations des films
 
-## 9. Une branche par fonctionnalité, fusion par pull request
+**Ce que j'ai choisi :** l'API de TMDB (The Movie Database). Pendant la synchronisation, le serveur cherche chaque film sur TMDB et récupère son titre, son affiche, son résumé et sa note.
 
-- **Décision :** une branche par sujet (`feature/…`, `fix/…`, `ci/…`), une PR, un merge sur `main` avec **Squash and merge** (un commit par PR).
-- **Pourquoi :** `main` reste toujours dans un état qui fonctionne, et chaque PR raconte une seule chose. Le squash garde un historique lisible (une ligne par fonctionnalité) et évite qu'un commit intermédiaire cassé atterrisse sur `main`. Le détail des commits reste consultable dans la PR.
-- **Écarté :** « Create a merge commit » (historique encombré de commits de fusion) et « Rebase and merge » (garde tous les commits de travail sur `main`).
+**Pourquoi :** c'est gratuit, très complet, et les informations existent en français. Mon jeton d'accès est rangé dans le fichier `.env`, qui n'est jamais envoyé sur GitHub.
 
-## 10. Frontend : Vite, React, TypeScript, CSS simple
+**Contrainte :** TMDB oblige à le citer. C'est pour ça qu'il y a leur logo et une phrase en bas du site.
 
-- **Décision :** Vite + React + TypeScript, lint avec Oxlint, CSS écrit à la main (variables CSS, sans framework), polices Barlow installées dans le projet (`@fontsource`).
-- **Pourquoi :** React est l'outil le plus documenté pour une interface interactive ; Vite démarre instantanément et sait rediriger `/api` vers le backend. Oxlint vérifie le code en quelques millisecondes. Polices locales : le serveur doit fonctionner sans Internet.
-- **Écarté :** ESLint (plus lent, plus de configuration) ; Tailwind ou une bibliothèque de composants (une dépendance de plus pour une interface de quelques écrans) ; Google Fonts (dépend d'Internet).
+**Ce que j'ai écarté :** IMDb, plus connu, mais qui ne propose pas d'accès gratuit et simple à ses données pour ce genre de projet.
 
-## 11. Organisation du code
+## 6. Les films non trouvés sur TMDB restent dans la bibliothèque
 
-- **Décision :** `frontend/src/components/` pour les morceaux d'écran, `frontend/src/lib/` pour les fonctions sans affichage, `backend/src/` pour la logique, `backend/scripts/` pour les commandes (`npm run sync`). Les réglages (`PORT`, `DB_PATH`, `MEDIA_DIR`) sont lus dans l'environnement par `backend/src/config.ts`.
-- **Pourquoi :** chaque dossier a un seul rôle ; les réglages ne sont plus écrits en dur, ce qui permet de lancer le projet ailleurs (Docker) sans toucher au code.
+**Ce que j'ai choisi :** quand TMDB ne trouve pas un film, je l'enregistre quand même, avec le titre et l'année devinés à partir du nom du fichier. Il apparaît dans la grille avec « Pas d'affiche ».
+
+**Pourquoi :** le film est bien sur mon disque, donc il doit apparaître dans ma bibliothèque. Ça évite aussi de redemander ce film à TMDB à chaque synchronisation. Et le bouton Letterboxd lance une recherche avec son titre, ce qui m'aide à l'identifier.
+
+**Ce que j'ai écarté :** ignorer ces films. La bibliothèque aurait été incomplète, sans que je sache lesquels manquent.
+
+
+## 7. Les tests avec Vitest
+
+**Ce que j'ai choisi :** Vitest pour les tests, sur le serveur comme sur le site. J'écris le test avant le code. Chaque fichier de test est rangé à côté du fichier qu'il teste.
+
+**Pourquoi :** mes tests ne dépendent de rien d'extérieur. Ils n'appellent jamais le vrai TMDB, ne lisent pas mon vrai dossier de films et n'ont pas besoin du serveur. À la place, je donne à mon code de fausses fonctions (`fetchFn`, `scanFn`…) qui répondent ce que je veux. Je peux donc tester les cas difficiles, comme un serveur qui ne répond pas, et tous mes tests passent en quelques secondes.
+
+**Ce que j'ai écarté :** Jest, plus ancien et plus long à configurer avec TypeScript. Vitest fonctionne directement avec Vite, que j'utilise déjà pour le site.
+
+## 8. La vérification automatique avec GitHub Actions
+
+**Ce que j'ai choisi :** à chaque pull request, GitHub Actions installe le projet et lance les vérifications. Pour le serveur : les types et les tests. Pour le site : le lint, les tests et la construction du site.
+
+**Pourquoi :** le code est déjà sur GitHub, donc il n'y a rien à installer ailleurs. Comme ça, je sais qu'une modification ne casse rien avant de la fusionner dans `main`.
+
+**Limite :** je n'ai pas les droits pour rendre cette vérification obligatoire sur le dépôt. Je me suis donc fixé une règle : je ne fusionne une pull request que si la vérification est passée.
+
+**Incident (octobre 2026) :** le budget GitHub Actions de l'organisation Epitech a été épuisé, et les vérifications ne démarraient plus du tout. En attendant, je lance les mêmes commandes sur mon ordinateur avant de fusionner.
+
+## 9. React et Vite pour le site
+
+**Ce que j'ai choisi :** le site est fait avec React, en TypeScript, et lancé avec Vite. Le style est écrit à la main en CSS, sans bibliothèque. Pour vérifier le code, j'utilise Oxlint.
+
+**Pourquoi :** React découpe la page en morceaux réutilisables (une carte de film, la grille, la fenêtre…), et c'est l'outil le plus utilisé pour ce genre d'interface. Vite démarre en un instant et recharge la page dès que je sauvegarde. J'ai choisi Oxlint parce qu'il est très rapide. Et j'ai installé les polices directement dans le projet, pour que le site fonctionne même sans internet.
+
+**Ce que j'ai écarté :** une bibliothèque de style comme Tailwind, inutile pour quelques écrans : j'ai préféré écrire mon CSS moi-même pour l'instant.
+
+## 10. L'organisation du code
+
+**Ce que j'ai choisi :** chaque dossier a un seul rôle.
+- Site : `components/` pour les morceaux de la page (carte, grille, fenêtre…), `lib/` pour les petites fonctions sans affichage (le lien Letterboxd, le titre à afficher).
+- Serveur : `src/` pour la logique, `scripts/` pour les commandes comme `npm run sync`.
+- Les réglages (port, emplacement de la base, dossier de films) sont dans le fichier `.env`, et plus écrits directement dans le code.
+- `npm run dev`, à la racine, lance le serveur et le site en même temps.
+
+**Pourquoi :** au début, tous mes fichiers étaient au même endroit et je m'y perdais. Maintenant, je sais tout de suite où chercher. Les réglages dans `.env` me permettront aussi de lancer le projet ailleurs, avec Docker par exemple, sans toucher au code.
+
+**Ce que j'ai écarté :** mettre tous les tests dans un dossier séparé. J'ai préféré garder chaque test à côté du fichier qu'il teste, pour ne pas oublier de le modifier en même temps.

@@ -1,7 +1,5 @@
 # Périmètre du projet EpiKodi
 
-> Dernière mise à jour : 12/10/2026
-
 ## 1. Description
 
 EpiKodi est un media center web inspiré de Kodi. Un serveur tourne sur un PC, scanne un dossier de films, récupère automatiquement leurs informations (affiche, synopsis, casting, note) et les présente dans une bibliothèque consultable depuis un navigateur, sur PC comme sur téléphone, avec lecture des vidéos en streaming.

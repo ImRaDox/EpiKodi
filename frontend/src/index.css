@@ -419,3 +419,52 @@ img.fenetre-affiche {
 .sync p {
     margin: 0;
 }
+
+/* Barre de recherche, au-dessus de la grille */
+
+.recherche {
+    display: block;
+    width: 100%;
+    max-width: 24rem;
+    margin: 0 0 1.5rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid #5a5a5a;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--ecran);
+    font: inherit;
+}
+
+.recherche::placeholder {
+    color: var(--voile);
+}
+
+.recherche:hover,
+
+.recherche:focus-visible {
+    outline: none;
+}
+
+.recherche:focus {
+    border-color: var(--ecran);
+}
+
+/* Barre d'outils : recherche et bouton Actualiser sur la même ligne */
+
+.outils {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.outils .recherche {
+    flex: 1;
+    min-width: 12rem;
+    margin: 0;
+}
+
+.outils .sync {
+    margin-top: 0;
+}

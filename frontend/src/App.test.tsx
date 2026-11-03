@@ -199,3 +199,47 @@ describe('App : synchronisation', () => {
         expect(fetchFn.mock.calls.filter(([url]) => url === '/api/movies')).toHaveLength(2);
     });
 });
+
+// <App /> affiche une barre de recherche au-dessus de la grille, une fois les films chargés.
+// Taper du texte ne garde que les films dont le titre le contient (matchesSearch).
+// Si aucun film ne correspond, un message remplace la grille.
+
+describe('App : recherche', () => {
+    test('affiche la barre de recherche une fois les films chargés', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+
+        expect(await screen.findByRole('searchbox', { name: 'Rechercher un film' })).toBeInTheDocument();
+    });
+
+    test('ne garde que les films dont le titre contient le texte tapé', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception'), makeMovie(2, 'Tropa de Elite')])} />);
+        await screen.findByText('Inception');
+
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'tropa' } });
+
+        expect(screen.getByText('Tropa de Elite')).toBeInTheDocument();
+        expect(screen.queryByText('Inception')).not.toBeInTheDocument();
+    });
+
+    test('affiche un message quand aucun film ne correspond', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+        await screen.findByText('Inception');
+
+        fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'xyz' } });
+
+        expect(screen.getByText('Aucun film ne correspond à « xyz »')).toBeInTheDocument();
+        expect(screen.queryByText('Inception')).not.toBeInTheDocument();
+    });
+
+    test('vider la recherche affiche de nouveau tous les films', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception'), makeMovie(2, 'Tropa de Elite')])} />);
+        await screen.findByText('Inception');
+        const recherche = screen.getByRole('searchbox');
+
+        fireEvent.change(recherche, { target: { value: 'tropa' } });
+        fireEvent.change(recherche, { target: { value: '' } });
+
+        expect(screen.getByText('Inception')).toBeInTheDocument();
+        expect(screen.getByText('Tropa de Elite')).toBeInTheDocument();
+    });
+});
