@@ -12,7 +12,9 @@ import { MovieModal } from './MovieModal.tsx';
 //     - le synopsis, ou « Pas de résumé disponible. » s'il n'y en a pas
 //     - un lien « Voir sur Letterboxd » (nouvel onglet) vers letterboxdUrl(movie)
 //     - un bouton « Lancer le film » : seulement si onPlay est fourni
-//       (la lecture n'existe pas encore : sans onPlay, pas de bouton)
+//       (App ne le fournit que pour les films lisibles dans le navigateur, les MP4)
+//     - un lien « Ouvrir dans VLC » (BoutonVlc), pour TOUS les films :
+//       c'est le bouton principal (classe bouton-principal) quand il n'y a pas « Lancer le film »
 //
 //   Fermeture, qui appelle onClose :
 //     - le bouton « Fermer »
@@ -31,6 +33,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
         releaseDate: '2010-07-15',
         rating: 8.3,
+        playableInBrowser: false,
         ...overrides,
     };
 }
@@ -197,5 +200,33 @@ describe('MovieModal : bannière', () => {
         render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
 
         expect(screen.getAllByRole('img')).toHaveLength(1);
+    });
+});
+
+describe('MovieModal : VLC', () => {
+    test('affiche « Ouvrir dans VLC » pour un film sans « Lancer le film »', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('link', { name: 'Ouvrir dans VLC' })).toBeInTheDocument();
+    });
+
+    test('sans « Lancer le film », VLC est le bouton principal', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('link', { name: 'Ouvrir dans VLC' })).toHaveClass('bouton-principal');
+    });
+
+    test('avec « Lancer le film », VLC est aussi proposé, mais pas en bouton principal', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} onPlay={vi.fn()} />);
+
+        expect(screen.getByRole('button', { name: 'Lancer le film' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Ouvrir dans VLC' })).not.toHaveClass('bouton-principal');
+    });
+
+    test('le lien VLC vise le fichier de ce film', () => {
+        render(<MovieModal movie={makeMovie({ id: 42 })} onClose={vi.fn()} />);
+
+        const href = screen.getByRole('link', { name: 'Ouvrir dans VLC' }).getAttribute('href') ?? '';
+        expect(decodeURIComponent(href)).toContain('/api/movies/42/stream');
     });
 });

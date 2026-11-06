@@ -22,6 +22,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
         releaseDate: '2010-07-15',
         rating: 8.3,
+        playableInBrowser: false,
         ...overrides,
     };
 }

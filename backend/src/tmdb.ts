@@ -20,7 +20,29 @@ type TmdbResult = {
     poster_path: string | null;
     release_date: string;
     vote_average: number;
+    vote_count?: number;
+    original_language?: string;
 };
+
+// TMDB renvoie souvent plusieurs films pour une recherche (« Fallen Angels » 1995 :
+// le film de Wong Kar-wai, mais aussi des fiches presque vides qui portent le même nom).
+// 1. On garde d'abord les films SORTIS l'année du fichier. Le paramètre `year` de TMDB
+//    accepte aussi les ressorties : « Titane » 2021 renvoyait Pacific Rim (2013),
+//    ressorti en 2021. Si aucun film n'est sorti cette année-là, on garde tous les résultats.
+// 2. Parmi eux, on prend celui qui a le plus de votes : c'est presque toujours le film connu.
+//    À égalité, on garde l'ordre de TMDB (le premier gagne).
+function choisirFilm(resultats: TmdbResult[], year: number | null): TmdbResult | null {
+    const sortisCetteAnnee = resultats.filter((film) => film.release_date?.startsWith(String(year)));
+    const candidats = year !== null && sortisCetteAnnee.length > 0 ? sortisCetteAnnee : resultats;
+
+    let meilleur: TmdbResult | null = null;
+    for (const film of candidats) {
+        if (meilleur === null || (film.vote_count ?? 0) > (meilleur.vote_count ?? 0)) {
+            meilleur = film;
+        }
+    }
+    return meilleur;
+}
 
 export async function searchMovie(
     title: string,
@@ -51,17 +73,43 @@ export async function searchMovie(
 	}
     
     const data = await reponse.json() as { results: TmdbResult[] };
-    const film = data.results[0];
+    const film = choisirFilm(data.results, year);
 
     if (!film) {
         return null;
     }
+    // L'affiche dans la langue d'origine si on la trouve, sinon l'affiche française de la recherche.
+    const afficheOriginale = await originalPoster(film, token, fetchFn);
     return {
         id: film.id,
         title: film.title,
         overview: film.overview,
-        posterUrl: film.poster_path ? `https://image.tmdb.org/t/p/w500${film.poster_path}` : null,
+        posterUrl: afficheOriginale ?? (film.poster_path ? `https://image.tmdb.org/t/p/w500${film.poster_path}` : null),
         releaseDate: film.release_date,
         rating: film.vote_average,
     };
+}
+
+async function originalPoster(film: TmdbResult, token: string, fetchFn: FetchFn): Promise<string | null> {
+    if (film.original_language === 'fr' || !film.original_language) {
+        return null;
+    }
+
+    try {
+        const url = new URL(`https://api.themoviedb.org/3/movie/${film.id}`);
+        url.searchParams.set('language', film.original_language);
+
+        const response = await fetchFn(url, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const data = await response.json() as TmdbResult;
+        return data.poster_path ? `https://image.tmdb.org/t/p/w500${data.poster_path}` : null;
+    } catch {
+        return null;
+    }
 }

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import type { Movie } from '../types.ts';
 import { displayTitle, displayYear } from '../lib/movie.ts';
 import { letterboxdUrl } from '../lib/letterboxd.ts';
+import { BoutonVlc } from "./BoutonVlc.tsx";
 
 type Props = {
     movie: Movie;
@@ -65,6 +66,7 @@ export function MovieModal({ movie, onClose, onPlay }: Props) {
                             Lancer le film
                         </button>
                     )}
+                    <BoutonVlc movie={movie} principal={!onPlay} />
                     <a href={letterboxdUrl(movie)} target="_blank" rel="noopener noreferrer">
                         Voir sur Letterboxd
                     </a>

@@ -6,6 +6,7 @@ import { TmdbAttribution } from './components/TmdbAttribution.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { matchesSearch } from './lib/search.ts';
+import {Lecteur} from "./components/Lecteur.tsx";
 
 type State =
     | { status: 'loading' }
@@ -20,6 +21,7 @@ type Props = {
 export default function App({ fetchFn = fetch }: Props) {
     const [state, setState] = useState<State>({ status: 'loading' });
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
+    const [filmEnLecture, setFilmEnLecture] = useState<Movie | null>(null);
     const [version, setVersion] = useState(0);
     const [search, setSearch] = useState('');
 
@@ -41,6 +43,10 @@ export default function App({ fetchFn = fetch }: Props) {
 
     const visibles = state.status === 'ready' ? state.movies.filter((movie) => matchesSearch(movie, search)) : [];
 
+    function lancerLecture(movie: Movie) {
+        setSelectedMovie(null);
+        setFilmEnLecture(movie);
+    }
         return (
         <>
             <h1>EpiKodi</h1>
@@ -60,7 +66,11 @@ export default function App({ fetchFn = fetch }: Props) {
                     : <MovieGrid movies={visibles} onSelect={setSelectedMovie} />
             )}
             {selectedMovie && (
-                <MovieModal movie={selectedMovie} onClose={() => setSelectedMovie(null)} />
+                <MovieModal movie={selectedMovie} onClose={() => setSelectedMovie(null)} onPlay={selectedMovie.playableInBrowser ? lancerLecture : undefined}
+/>
+            )}
+            {filmEnLecture && (
+                <Lecteur movie={filmEnLecture} onClose={() => setFilmEnLecture(null)} />
             )}
             <TmdbAttribution />
         </>

@@ -15,7 +15,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 //
 //   Le titre « EpiKodi » est toujours affiché.
 
-function makeMovie(id: number, title: string): Movie {
+function makeMovie(id: number, title: string, playableInBrowser = false): Movie {
     return {
         id,
         parsedTitle: title,
@@ -26,6 +26,7 @@ function makeMovie(id: number, title: string): Movie {
         posterUrl: null,
         releaseDate: null,
         rating: null,
+        playableInBrowser,
     };
 }
 
@@ -241,5 +242,64 @@ describe('App : recherche', () => {
 
         expect(screen.getByText('Inception')).toBeInTheDocument();
         expect(screen.getByText('Tropa de Elite')).toBeInTheDocument();
+    });
+});
+
+// <App /> : lecture d'un film
+//   - dans la fiche, le bouton « Lancer le film » n'apparaît que pour les films
+//     lisibles dans le navigateur (playableInBrowser = true, les .mp4)
+//   - un clic dessus ferme la fiche et ouvre le lecteur (une <video>) par-dessus le site
+//   - fermer le lecteur (bouton « Fermer » ou Échap) ramène à la bibliothèque
+describe('App : lecture', () => {
+    function laVideo() {
+        return document.querySelector('video');
+    }
+
+    async function ouvrirFiche(film: Movie) {
+        render(<App fetchFn={fauxFetch([film])} />);
+        fireEvent.click(await screen.findByRole('button', { name: film.title ?? '' }));
+    }
+
+    test('la fiche d\'un film MP4 a le bouton « Lancer le film »', async () => {
+        await ouvrirFiche(makeMovie(1, 'Chungking Express', true));
+
+        expect(screen.getByRole('button', { name: 'Lancer le film' })).toBeInTheDocument();
+    });
+
+    test('la fiche d\'un film qui n\'est pas un MP4 n\'a pas ce bouton', async () => {
+        await ouvrirFiche(makeMovie(1, 'Hana-bi', false));
+
+        expect(screen.queryByRole('button', { name: 'Lancer le film' })).not.toBeInTheDocument();
+    });
+
+    test('« Lancer le film » ferme la fiche et ouvre le lecteur du film', async () => {
+        await ouvrirFiche(makeMovie(7, 'Chungking Express', true));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Lancer le film' }));
+
+        expect(laVideo()).toHaveAttribute('src', '/api/movies/7/stream');
+        expect(screen.getAllByRole('dialog')).toHaveLength(1);
+        expect(screen.queryByRole('button', { name: 'Lancer le film' })).not.toBeInTheDocument();
+    });
+
+    test('le bouton « Fermer » du lecteur ramène à la bibliothèque', async () => {
+        await ouvrirFiche(makeMovie(1, 'Chungking Express', true));
+        fireEvent.click(screen.getByRole('button', { name: 'Lancer le film' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+
+        expect(laVideo()).toBeNull();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Chungking Express' })).toBeInTheDocument();
+    });
+
+    test('la touche Échap ferme le lecteur', async () => {
+        await ouvrirFiche(makeMovie(1, 'Chungking Express', true));
+        fireEvent.click(screen.getByRole('button', { name: 'Lancer le film' }));
+
+        fireEvent.keyDown(document, { key: 'Escape' });
+
+        expect(laVideo()).toBeNull();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 });

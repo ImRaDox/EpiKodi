@@ -427,7 +427,7 @@ img.fenetre-affiche {
     width: 100%;
     max-width: 24rem;
     margin: 0 0 1.5rem;
-    padding: 0.625rem 0.875rem;
+    padding: 0.500rem 0.875rem;
     border: 1px solid #5a5a5a;
     border-radius: 0.25rem;
     background: transparent;
@@ -467,4 +467,38 @@ img.fenetre-affiche {
 
 .outils .sync {
     margin-top: 0;
+}
+
+.lecteur {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: black;
+}
+
+.lecteur video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.lecteur-fermer {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.5);
+    color: var(--ecran);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
 }

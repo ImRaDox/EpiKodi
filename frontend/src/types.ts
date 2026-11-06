@@ -8,4 +8,5 @@ export type Movie = {
     posterUrl: string | null;
     releaseDate: string | null;
     rating: number | null;
+    playableInBrowser: boolean;
 };

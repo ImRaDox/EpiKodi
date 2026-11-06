@@ -20,6 +20,7 @@ function makeMovie(id: number, title: string): Movie {
         posterUrl: null,
         releaseDate: null,
         rating: null,
+        playableInBrowser: false,
     };
 }
 

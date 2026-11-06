@@ -90,3 +90,15 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 **Pourquoi :** au début, tous mes fichiers étaient au même endroit et je m'y perdais. Maintenant, je sais tout de suite où chercher. Les réglages dans `.env` me permettront aussi de lancer le projet ailleurs, avec Docker par exemple, sans toucher au code.
 
 **Ce que j'ai écarté :** mettre tous les tests dans un dossier séparé. J'ai préféré garder chaque test à côté du fichier qu'il teste, pour ne pas oublier de le modifier en même temps.
+
+## 11. La lecture des films : dans le navigateur quand c'est possible, sinon dans VLC
+
+**Ce que j'ai choisi :** je regarde mes films dans mon navigateur, sur Mac comme sur iPhone. Les films déjà compatibles (des MP4 avec une vidéo H.264 et un son AAC) se lisent directement dans le site, et ça marche dans tous les navigateurs. Pour tous les autres, un bouton « Ouvrir dans VLC » envoie le fichier d'origine à VLC, sans le convertir.
+
+**Pourquoi :** j'ai analysé mes films avec `ffprobe`. Sur 12 films, 10 sont des MKV et seulement 2 se lisent tels quels dans un navigateur. Les autres demanderaient de changer leur format, voire de les convertir entièrement, et beaucoup ont des sous-titres en image qu'un navigateur ne sait pas afficher. Certains fichiers dépassent 30 Go, et je n'ai pas la place sur mon disque pour en garder une version convertie. VLC lit tous mes films en qualité d'origine, avec leurs sous-titres et leurs pistes audio, et mon Mac n'a aucun calcul à faire.
+
+**Limites :** il faut quitter le site pour regarder un film dans VLC. Les sous-titres en fichier `.srt` rangés à côté du film ne sont pas chargés automatiquement, et EpiKodi ne sait pas où je me suis arrêté. Sur Mac, VLC ne s'ouvre pas tout seul depuis un lien : il faut passer par un petit fichier de liste de lecture.
+
+**Ce que j'ai écarté :**
+- convertir toute ma bibliothèque à l'avance : il faudrait deux fois plus de place sur mon disque ;
+- convertir les films pendant la lecture, par petits morceaux (HLS, avec FFmpeg), dès maintenant. C'est ce que font Jellyfin et Plex, mais c'est long à mettre en place. Je le garde pour plus tard, pour lire de plus en plus de films dans le site sans passer par VLC.

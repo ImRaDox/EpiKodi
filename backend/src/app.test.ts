@@ -15,6 +15,8 @@ import { buildApp } from './app.ts';
 //   - chaque film contient ses informations (id, titre, synopsis, affiche…)
 //     MAIS PAS le champ `filePath` : le chemin du fichier sur ton disque
 //     n'a pas à être révélé au navigateur (la lecture se fera plus tard par l'id).
+//   - chaque film contient `playableInBrowser` : true si le fichier est un .mp4
+//     (le navigateur sait le lire), false sinon (il faudra passer par VLC).
 
 const INCEPTION = {
   filePath: '/films/Inception.2010.1080p.mkv',
@@ -77,6 +79,7 @@ describe('GET /api/movies', () => {
         posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
         releaseDate: '2010-07-15',
         rating: 8.3,
+        playableInBrowser: false,
       },
     ]);
   });
@@ -109,6 +112,7 @@ describe('GET /api/movies', () => {
         posterUrl: null,
         releaseDate: null,
         rating: null,
+        playableInBrowser: false,
       },
     ]);
   });
@@ -146,6 +150,7 @@ describe('GET /api/movies/:id', () => {
       posterUrl: 'https://image.tmdb.org/t/p/w500/inception.jpg',
       releaseDate: '2010-07-15',
       rating: 8.3,
+      playableInBrowser: false,
     });
   });
 
@@ -178,5 +183,57 @@ describe('GET /api/movies/:id', () => {
     const response = await app.inject({ method: 'GET', url: '/api/movies/1.5' });
 
     expect(response.statusCode).toBe(400);
+  });
+});
+
+// playableInBrowser
+//   Calculé à partir de l'extension du fichier (que le navigateur ne voit jamais) :
+//   - « .mp4 » à la fin, en minuscules ou en majuscules -> true
+//   - n'importe quelle autre extension                  -> false
+describe('playableInBrowser', () => {
+  async function filmEnvoye(filePath: string) {
+    saveMovie(db, { filePath, parsedTitle: 'Film', parsedYear: null });
+    const response = await app.inject({ method: 'GET', url: '/api/movies/1' });
+    return response.json();
+  }
+
+  test('vaut true pour un fichier .mp4', async () => {
+    const film = await filmEnvoye('/films/Chungking.Express.1994.mp4');
+
+    expect(film.playableInBrowser).toBe(true);
+  });
+
+  test('vaut true même si l\'extension est en majuscules', async () => {
+    const film = await filmEnvoye('/films/Titane.2021.MP4');
+
+    expect(film.playableInBrowser).toBe(true);
+  });
+
+  test('vaut false pour un fichier .mkv', async () => {
+    const film = await filmEnvoye('/films/Paris.Texas.1984.mkv');
+
+    expect(film.playableInBrowser).toBe(false);
+  });
+
+  test('vaut false quand « mp4 » est dans le nom mais pas à la fin', async () => {
+    const film = await filmEnvoye('/films/Film.mp4.version.mkv');
+
+    expect(film.playableInBrowser).toBe(false);
+  });
+
+  test('est aussi présent dans la liste des films', async () => {
+    saveMovie(db, { filePath: '/films/Lawrence.1962.mp4', parsedTitle: 'Lawrence', parsedYear: 1962 });
+    saveMovie(db, { filePath: '/films/Hana-bi.1997.mkv', parsedTitle: 'Hana-bi', parsedYear: 1997 });
+
+    const response = await app.inject({ method: 'GET', url: '/api/movies' });
+
+    const lisibles = response.json().map((film: { playableInBrowser: boolean }) => film.playableInBrowser);
+    expect(lisibles).toEqual([true, false]);
+  });
+
+  test('ne révèle toujours pas le chemin du fichier', async () => {
+    const film = await filmEnvoye('/films/Chungking.Express.1994.mp4');
+
+    expect(film).not.toHaveProperty('filePath');
   });
 });
