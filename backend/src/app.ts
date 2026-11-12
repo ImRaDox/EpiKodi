@@ -3,13 +3,15 @@ import type Database from 'better-sqlite3';
 import { getMovieById, listMovies, type Movie } from './database.ts';
 import { syncLibrary, type SyncSummary } from './sync.ts';
 import fastifyStatic from '@fastify/static';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname } from 'node:path';
+import { srtVersVtt, trouverSrt } from './subtitles.ts';
 
 export type SyncFn = (db: Database.Database, dossier: string) => Promise<SyncSummary>;
 
-function toPublicMovie({ filePath, ...movie }: Movie) {
-    return { ...movie, playableInBrowser: filePath.toLowerCase().endsWith('.mp4') };
+async function toPublicMovie({ filePath, ...movie }: Movie) {
+    const srt = await trouverSrt(filePath);
+    return { ...movie, playableInBrowser: filePath.toLowerCase().endsWith('.mp4'), hasSubtitles: srt !== null };
 }
 
 export function buildApp(db: Database.Database,
@@ -39,7 +41,7 @@ export function buildApp(db: Database.Database,
     });
 
     app.get('/api/movies', async () => {
-        return listMovies(db).map(toPublicMovie);
+        return Promise.all(listMovies(db).map(toPublicMovie));
     });
 
     app.get<{ Params: { id: string } }>('/api/movies/:id', async (request, reply) => {
@@ -81,5 +83,22 @@ export function buildApp(db: Database.Database,
         return reply.sendFile(basename(film.filePath), dirname(film.filePath));
     });
 
+    app.get<{ Params: { id: string } }>('/api/movies/:id/subtitles', async (request, reply) => {
+        const id = Number(request.params.id);
+        
+        if (!Number.isInteger(id)) {
+            return reply.status(400).send({ error: 'Identifiant invalide' });
+        }
+        const film = getMovieById(db, id);
+        if (film === null) {
+            return reply.status(404).send({ error: 'Film introuvable' });
+        }
+        const srt = await trouverSrt(film.filePath);
+        if (srt === null) {
+            return reply.status(404).send({ error: 'Pas de sous-titres' });
+        }
+        const texte = await readFile(srt, 'utf8');
+        return reply.type('text/vtt; charset=utf-8').send(srtVersVtt(texte));
+    });
     return app;
 }

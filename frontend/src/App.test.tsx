@@ -27,6 +27,7 @@ function makeMovie(id: number, title: string, playableInBrowser = false): Movie 
         releaseDate: null,
         rating: null,
         playableInBrowser,
+        hasSubtitles: false,
     };
 }
 

@@ -17,6 +17,8 @@ import { buildApp } from './app.ts';
 //     n'a pas à être révélé au navigateur (la lecture se fera plus tard par l'id).
 //   - chaque film contient `playableInBrowser` : true si le fichier est un .mp4
 //     (le navigateur sait le lire), false sinon (il faudra passer par VLC).
+//   - chaque film contient `hasSubtitles` : true si un .srt est rangé à côté du fichier
+//     (voir app.subtitles.test.ts). Ici les chemins /films/... n'existent pas : toujours false.
 
 const INCEPTION = {
   filePath: '/films/Inception.2010.1080p.mkv',
@@ -80,6 +82,7 @@ describe('GET /api/movies', () => {
         releaseDate: '2010-07-15',
         rating: 8.3,
         playableInBrowser: false,
+        hasSubtitles: false,
       },
     ]);
   });
@@ -113,6 +116,7 @@ describe('GET /api/movies', () => {
         releaseDate: null,
         rating: null,
         playableInBrowser: false,
+        hasSubtitles: false,
       },
     ]);
   });
@@ -151,6 +155,7 @@ describe('GET /api/movies/:id', () => {
       releaseDate: '2010-07-15',
       rating: 8.3,
       playableInBrowser: false,
+      hasSubtitles: false,
     });
   });
 

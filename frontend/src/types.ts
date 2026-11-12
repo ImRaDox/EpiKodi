@@ -9,4 +9,5 @@ export type Movie = {
     releaseDate: string | null;
     rating: number | null;
     playableInBrowser: boolean;
+    hasSubtitles: boolean;
 };

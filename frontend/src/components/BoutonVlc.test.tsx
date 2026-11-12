@@ -35,6 +35,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         releaseDate: '1997-10-30',
         rating: 7.6,
         playableInBrowser: false,
+        hasSubtitles: false,
         ...overrides,
     };
 }

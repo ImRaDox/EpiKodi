@@ -11,6 +11,13 @@ import { Lecteur } from './Lecteur.tsx';
 //     - une balise <video> qui lit /api/movies/<id>/stream,
 //       avec les contrôles du navigateur (lecture, pause, barre…) et qui démarre toute seule
 //     - un bouton « Fermer »
+//     - si le film a des sous-titres (hasSubtitles), une piste <track> dans la <video> :
+//         kind="subtitles", src="/api/movies/<id>/subtitles", label="Sous-titres",
+//         et l'attribut default (les sous-titres sont affichés dès le début)
+//       Pas de langue : le .srt peut être en français ou en anglais. Le menu du navigateur
+//       propose juste « Sous-titres » ou « Désactivé ».
+//       sans sous-titres : pas de <track> du tout (sinon le navigateur proposerait
+//       une piste qui ne marche pas)
 //
 //   Fermeture, qui appelle onClose :
 //     - le bouton « Fermer »
@@ -28,6 +35,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         releaseDate: '1994-07-14',
         rating: 7.9,
         playableInBrowser: true,
+        hasSubtitles: false,
         ...overrides,
     };
 }
@@ -88,5 +96,34 @@ describe('Lecteur : fermeture', () => {
         fireEvent.keyDown(document, { key: ' ' });
 
         expect(onClose).not.toHaveBeenCalled();
+    });
+});
+
+describe('Lecteur : sous-titres', () => {
+    function laPiste() {
+        return document.querySelector('video track');
+    }
+
+    test('ajoute une piste de sous-titres quand le film en a', () => {
+        render(<Lecteur movie={makeMovie({ id: 12, hasSubtitles: true })} onClose={vi.fn()} />);
+
+        const piste = laPiste();
+        expect(piste).not.toBeNull();
+        expect(piste).toHaveAttribute('kind', 'subtitles');
+        expect(piste).toHaveAttribute('src', '/api/movies/12/subtitles');
+    });
+
+    test('la piste s\'appelle « Sous-titres » et est activée dès le début', () => {
+        render(<Lecteur movie={makeMovie({ hasSubtitles: true })} onClose={vi.fn()} />);
+
+        const piste = laPiste();
+        expect(piste).toHaveAttribute('label', 'Sous-titres');
+        expect(piste).toHaveAttribute('default');
+    });
+
+    test('n\'ajoute aucune piste quand le film n\'a pas de sous-titres', () => {
+        render(<Lecteur movie={makeMovie({ hasSubtitles: false })} onClose={vi.fn()} />);
+
+        expect(laPiste()).toBeNull();
     });
 });
