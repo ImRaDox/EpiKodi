@@ -30,6 +30,28 @@ npm run dev            # API (port 3000) + site (http://localhost:5173) ; Ctrl +
 npm run sync           # raccourci vers la synchronisation du backend
 ```
 
+## Lancer avec Docker
+
+Pour utiliser EpiKodi sans installer Node : une seule image contient le site (déjà construit) et le serveur, sur un seul port.
+
+Il faut [Docker](https://docs.docker.com/get-docker/) (sur Mac, Docker Desktop ou OrbStack, lancé avant les commandes). Ensuite, depuis la racine du dépôt :
+
+```bash
+cp backend/.env.example backend/.env   # renseigner TMDB_TOKEN (MEDIA_DIR n'est pas utilisé ici)
+cp .env.example .env                   # renseigner FILMS_DIR : le dossier de films de cette machine
+docker compose up -d --build           # construit l'image et lance EpiKodi en arrière-plan
+```
+
+Le site est alors sur `http://localhost:3000` (depuis un téléphone : `http://<ip-de-l-ordinateur>:3000`).
+
+- **Premier lancement :** cliquer sur « Actualiser » pour synchroniser. La base du conteneur est séparée de celle de `npm run dev`, car les films n'y ont pas le même chemin (`/films/...`).
+- **Arrêter :** `docker compose down`. La base est gardée dans le volume `epikodi-data`.
+- **Voir ce que fait le serveur :** `docker compose logs -f`.
+- **Après une modification du code :** relancer `docker compose up -d --build`.
+- Ne pas lancer `npm run dev` en même temps : les deux utilisent le port 3000.
+
+Les films sont branchés en lecture seule (`:ro`) : le conteneur ne peut ni les modifier ni les supprimer.
+
 ## Workflow Git
 
 1. Partir d'un `main` à jour : `git switch main && git pull`.
@@ -74,4 +96,4 @@ Les tests n'utilisent jamais le vrai réseau (TMDB), le vrai disque de films ni 
 
 ## Secrets
 
-Le jeton TMDB vit uniquement dans `backend/.env`, ignoré par Git. Il ne doit apparaître ni dans un commit, ni dans une issue, ni dans un message.
+Le jeton TMDB vit uniquement dans `backend/.env`, ignoré par Git, et n'est jamais copié dans l'image Docker (il est exclu par `.dockerignore` et donné au lancement par `docker compose`). Il ne doit apparaître ni dans un commit, ni dans une issue, ni dans un message.

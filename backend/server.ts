@@ -4,7 +4,7 @@ import { buildApp } from './src/app.ts';
 
 const config = loadConfig();
 const db = createDatabase(config.dbPath);
-const app = buildApp(db, { mediaDir: config.mediaDir });
+const app = buildApp(db, { mediaDir: config.mediaDir, siteDir: config.siteDir });
 
 app.listen({ port: config.port, host: '0.0.0.0' }, (err) => {
     if (err) {

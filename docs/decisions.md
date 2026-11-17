@@ -102,3 +102,13 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 **Ce que j'ai écarté :**
 - convertir toute ma bibliothèque à l'avance : il faudrait deux fois plus de place sur mon disque ;
 - convertir les films pendant la lecture, par petits morceaux (HLS, avec FFmpeg), dès maintenant. C'est ce que font Jellyfin et Plex, mais c'est long à mettre en place. Je le garde pour plus tard, pour lire de plus en plus de films dans le site sans passer par VLC.
+
+## 12. Docker pour lancer EpiKodi
+
+**Ce que j'ai choisi :** une seule image Docker contient le site et le serveur. Le site est construit pendant la création de l'image, et c'est le serveur qui l'envoie, avec l'API, sur un seul port. Mes films sont branchés en lecture seule, et la base est rangée dans un volume pour ne pas être perdue quand le conteneur est recréé. On lance tout avec `docker compose up`.
+
+**Pourquoi :** avant, il fallait installer Node, les dépendances du site et du serveur, puis lancer `npm run dev`. Avec Docker, il suffit d'avoir Docker. J'ai utilisé un Dockerfile en plusieurs étapes : les outils qui servent seulement à construire (Vite, TypeScript, et le compilateur pour SQLite) restent dans des étapes intermédiaires, et l'image finale ne garde que le nécessaire.
+
+**Limites :** la base du conteneur est séparée de celle de mon Mac, parce que le chemin des films n'est pas le même. Il faut donc une synchronisation au premier lancement. Et Docker ne remplace pas `npm run dev` pour coder : je garde les deux.
+
+**Ce que j'ai écarté :** deux conteneurs, un pour le site avec un serveur web comme Nginx et un pour l'API. C'est plus courant dans les gros projets, mais pour moi ça faisait une configuration en plus, alors que mon serveur Fastify savait déjà envoyer des fichiers.

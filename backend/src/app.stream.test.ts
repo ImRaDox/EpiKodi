@@ -16,6 +16,9 @@ import { buildApp } from './app.ts';
 //   - aucun film avec cet id              -> 404 { error: 'Film introuvable' }
 //   - film en base mais fichier supprimé  -> 404 { error: 'Fichier introuvable' }
 //   - sinon                               -> le fichier (200 entier, 206 pour un morceau)
+//   - sans en-têtes de cache (ETag, Last-Modified, Cache-Control) : sinon Firefox, quand on
+//     avance dans le film, demande « ce morceau, seulement s'il a changé » et reçoit un
+//     304 sans données, et la lecture se bloque (bug trouvé en novembre 2026)
 
 // Un faux film de 10 octets : « 0123456789 ».
 // Chaque caractère vaut un octet, donc bytes=2-5 doit renvoyer « 2345 ».
@@ -79,5 +82,29 @@ describe('GET /api/movies/:id/stream', () => {
 
         expect(response.statusCode).toBe(404);
         expect(response.json()).toEqual({ error: 'Fichier introuvable' });
+    });
+});
+
+describe('GET /api/movies/:id/stream : pas de cache', () => {
+    test('n\'envoie ni ETag, ni Last-Modified, ni Cache-Control', async () => {
+        const response = await app.inject({ method: 'GET', url: '/api/movies/1/stream' });
+
+        expect(response.headers).not.toHaveProperty('etag');
+        expect(response.headers).not.toHaveProperty('last-modified');
+        expect(response.headers).not.toHaveProperty('cache-control');
+    });
+
+    test('envoie quand même le morceau quand le navigateur demande « seulement s\'il a changé »', async () => {
+        const response = await app.inject({
+            method: 'GET',
+            url: '/api/movies/1/stream',
+            headers: {
+                range: 'bytes=2-5',
+                'if-modified-since': new Date(Date.now() + 86_400_000).toUTCString(),
+            },
+        });
+
+        expect(response.statusCode).toBe(206);
+        expect(response.body).toBe('2345');
     });
 });

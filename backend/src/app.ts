@@ -15,10 +15,10 @@ async function toPublicMovie({ filePath, ...movie }: Movie) {
 }
 
 export function buildApp(db: Database.Database,
-    { mediaDir = null, syncFn = syncLibrary }: { mediaDir?: string | null; syncFn?: SyncFn } = {}): FastifyInstance {
+    { mediaDir = null, syncFn = syncLibrary, siteDir = null }: { mediaDir?: string | null; syncFn?: SyncFn; siteDir?: string | null } = {}): FastifyInstance {
 
     const app = Fastify();
-    app.register(fastifyStatic, { root: '/', serve: false });
+    app.register(fastifyStatic, siteDir ? { root: siteDir } : { root: '/', serve: false });
     
     let syncEnCours = false;
 
@@ -80,7 +80,11 @@ export function buildApp(db: Database.Database,
             return reply.status(404).send({ error: 'Fichier introuvable' });
         }
 
-        return reply.sendFile(basename(film.filePath), dirname(film.filePath));
+        return reply.sendFile(basename(film.filePath), dirname(film.filePath), {
+            etag: false,
+            lastModified: false,
+            cacheControl: false,
+});
     });
 
     app.get<{ Params: { id: string } }>('/api/movies/:id/subtitles', async (request, reply) => {

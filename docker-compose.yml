@@ -1,0 +1,16 @@
+services:
+  epikodi:
+    build: .
+    init: true
+    ports:
+      - "3000:3000"
+    env_file: backend/.env
+    environment:
+      MEDIA_DIR: /films
+      DB_PATH: /data/epikodi.sqlite
+    volumes:
+      - ${FILMS_DIR}:/films:ro
+      - epikodi-data:/data
+
+volumes:
+  epikodi-data:
