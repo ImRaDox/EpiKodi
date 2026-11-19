@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type Database from 'better-sqlite3';
-import { getCastByMovieId, getMovieById, listMovies, type Movie } from './database.ts';
+import { getCastByMovieId, getMovieById, getProgress, listMovies, saveProgress, type Movie } from './database.ts';
+import { appliquerRegles } from './progress.ts';
 import { syncLibrary, type SyncSummary } from './sync.ts';
 import fastifyStatic from '@fastify/static';
 import { readFile, stat } from 'node:fs/promises';
@@ -9,9 +10,28 @@ import { srtVersVtt, trouverSrt } from './subtitles.ts';
 
 export type SyncFn = (db: Database.Database, dossier: string) => Promise<SyncSummary>;
 
-async function toPublicMovie({ filePath, ...movie }: Movie) {
+function publicProgress(db: Database.Database, movieId: number) {
+    const sauvegarde = getProgress(db, movieId);
+    return {
+        watched: sauvegarde?.watched ?? false,
+        progress: sauvegarde && sauvegarde.position > 0
+            ? { position: sauvegarde.position, duration: sauvegarde.duration }
+            : null,
+    };
+}
+
+async function toPublicMovie(db: Database.Database, { filePath, ...movie }: Movie) {
     const srt = await trouverSrt(filePath);
-    return { ...movie, playableInBrowser: filePath.toLowerCase().endsWith('.mp4'), hasSubtitles: srt !== null };
+    return {
+        ...movie,
+        playableInBrowser: filePath.toLowerCase().endsWith('.mp4'),
+        hasSubtitles: srt !== null,
+        ...publicProgress(db, movie.id),
+    };
+}
+
+function estUnNombrePositif(valeur: unknown): valeur is number {
+    return typeof valeur === 'number' && Number.isFinite(valeur) && valeur >= 0;
 }
 
 export function buildApp(db: Database.Database,
@@ -41,7 +61,7 @@ export function buildApp(db: Database.Database,
     });
 
     app.get('/api/movies', async () => {
-        return Promise.all(listMovies(db).map(toPublicMovie));
+        return Promise.all(listMovies(db).map((film) => toPublicMovie(db, film)));
     });
 
     app.get<{ Params: { id: string } }>('/api/movies/:id', async (request, reply) => {
@@ -56,7 +76,7 @@ export function buildApp(db: Database.Database,
             return reply.status(404).send({ error: 'Film introuvable' });
         }
 
-        return toPublicMovie(film);
+        return toPublicMovie(db, film);
     });
 
     app.get<{ Params: { id: string } }>('/api/movies/:id/stream', async (request, reply) => {
@@ -100,6 +120,32 @@ export function buildApp(db: Database.Database,
 
         return getCastByMovieId(db, id);
     });
+
+    app.put<{ Params: { id: string }; Body: { position?: unknown; duration?: unknown } }>(
+        '/api/movies/:id/progress',
+        async (request, reply) => {
+            const id = Number(request.params.id);
+
+            if (!Number.isInteger(id)) {
+                return reply.status(400).send({ error: 'Identifiant invalide' });
+            }
+
+            if (getMovieById(db, id) === null) {
+                return reply.status(404).send({ error: 'Film introuvable' });
+            }
+
+            const { position, duration } = request.body ?? {};
+            if (!estUnNombrePositif(position) || !estUnNombrePositif(duration)) {
+                return reply.status(400).send({ error: 'position et duration doivent être des nombres de secondes' });
+            }
+
+            const dejaVu = getProgress(db, id)?.watched ?? false;
+            const regles = appliquerRegles(position, duration, dejaVu);
+            saveProgress(db, id, { position: regles.position, duration, watched: regles.watched });
+
+            return publicProgress(db, id);
+        },
+    );
 
     app.get<{ Params: { id: string } }>('/api/movies/:id/subtitles', async (request, reply) => {
         const id = Number(request.params.id);

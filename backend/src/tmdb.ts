@@ -24,13 +24,6 @@ type TmdbResult = {
     original_language?: string;
 };
 
-// TMDB renvoie souvent plusieurs films pour une recherche (« Fallen Angels » 1995 :
-// le film de Wong Kar-wai, mais aussi des fiches presque vides qui portent le même nom).
-// 1. On garde d'abord les films SORTIS l'année du fichier. Le paramètre `year` de TMDB
-//    accepte aussi les ressorties : « Titane » 2021 renvoyait Pacific Rim (2013),
-//    ressorti en 2021. Si aucun film n'est sorti cette année-là, on garde tous les résultats.
-// 2. Parmi eux, on prend celui qui a le plus de votes : c'est presque toujours le film connu.
-//    À égalité, on garde l'ordre de TMDB (le premier gagne).
 function choisirFilm(resultats: TmdbResult[], year: number | null): TmdbResult | null {
     const sortisCetteAnnee = resultats.filter((film) => film.release_date?.startsWith(String(year)));
     const candidats = year !== null && sortisCetteAnnee.length > 0 ? sortisCetteAnnee : resultats;
@@ -78,7 +71,6 @@ export async function searchMovie(
     if (!film) {
         return null;
     }
-    // L'affiche dans la langue d'origine si on la trouve, sinon l'affiche française de la recherche.
     const afficheOriginale = await originalPoster(film, token, fetchFn);
     return {
         id: film.id,
@@ -129,8 +121,6 @@ type TmdbCredit = {
 
 const MAX_ACTEURS = 10;
 
-// Les acteurs principaux d'un film : les MAX_ACTEURS premiers du générique
-// (le champ `order` de TMDB), avec leur rôle et leur photo.
 export async function getCast(
     tmdbId: number,
     // fetchFn et token : pour les tests

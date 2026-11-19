@@ -7,14 +7,10 @@ type Props = {
     fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
-// Le casting d'un film, dans sa fiche. Il est demandé au serveur à l'ouverture de la fiche.
-// Tant qu'il n'est pas arrivé, ou s'il n'y en a pas, ou si la demande échoue :
-// rien ne s'affiche (la fiche reste utilisable sans casting).
 export function Casting({ movieId, fetchFn = fetch }: Props) {
     const [acteurs, setActeurs] = useState<CastMember[]>([]);
 
     useEffect(() => {
-        // Si la fiche se ferme (ou change de film) avant la réponse, on ignore cette réponse.
         let annule = false;
 
         async function charger() {
@@ -28,7 +24,6 @@ export function Casting({ movieId, fetchFn = fetch }: Props) {
                     setActeurs(data);
                 }
             } catch {
-                // pas de casting affiché
             }
         }
 

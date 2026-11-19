@@ -10,9 +10,17 @@ export type Movie = {
     rating: number | null;
     playableInBrowser: boolean;
     hasSubtitles: boolean;
+    watched: boolean;
+    progress: Progress | null;
 };
 
-// Un acteur du casting d'un film (GET /api/movies/:id/cast).
+export type Progress = {
+    position: number;
+    duration: number;
+};
+
+export type ProgressUpdate = Pick<Movie, 'watched' | 'progress'>;
+
 export type CastMember = {
     name: string;
     character: string | null;

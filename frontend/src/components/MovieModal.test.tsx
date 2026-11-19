@@ -35,6 +35,8 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         rating: 8.3,
         playableInBrowser: false,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
         ...overrides,
     };
 }
@@ -123,7 +125,7 @@ describe('MovieModal : lecture', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Lancer le film' }));
 
         expect(onPlay).toHaveBeenCalledTimes(1);
-        expect(onPlay).toHaveBeenCalledWith(film);
+        expect(onPlay).toHaveBeenCalledWith(film, 0);
     });
 
     test('sans onPlay, n\'affiche pas le bouton', () => {
@@ -246,5 +248,57 @@ describe('MovieModal : casting', () => {
         expect(await screen.findByRole('region', { name: 'Casting' })).toBeInTheDocument();
         expect(screen.getByText('Tony Leung')).toBeInTheDocument();
         expect(fetchFn).toHaveBeenCalledWith('/api/movies/13/cast');
+    });
+});
+
+// Reprise de lecture, dans la fiche (seulement quand onPlay est fourni) :
+//   - film avec une progression : « Reprendre à 1:12:05 » (onPlay(film, position))
+//     et « Recommencer » (onPlay(film, 0)), à la place de « Lancer le film »
+//   - film vu : « Vu » à côté de l'année et de la note
+describe('MovieModal : reprise de lecture', () => {
+    const ENTAME = { progress: { position: 4325, duration: 7200 } };
+
+    test('propose de reprendre là où on s\'était arrêté', () => {
+        const onPlay = vi.fn();
+        const film = makeMovie(ENTAME);
+        render(<MovieModal movie={film} onClose={vi.fn()} onPlay={onPlay} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reprendre à 1:12:05' }));
+
+        expect(onPlay).toHaveBeenCalledWith(film, 4325);
+    });
+
+    test('propose aussi de recommencer depuis le début', () => {
+        const onPlay = vi.fn();
+        const film = makeMovie(ENTAME);
+        render(<MovieModal movie={film} onClose={vi.fn()} onPlay={onPlay} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Recommencer' }));
+
+        expect(onPlay).toHaveBeenCalledWith(film, 0);
+    });
+
+    test('n\'affiche plus « Lancer le film » quand on peut reprendre', () => {
+        render(<MovieModal movie={makeMovie(ENTAME)} onClose={vi.fn()} onPlay={vi.fn()} />);
+
+        expect(screen.queryByRole('button', { name: 'Lancer le film' })).not.toBeInTheDocument();
+    });
+
+    test('sans onPlay (film à ouvrir dans VLC), ne propose pas de reprendre', () => {
+        render(<MovieModal movie={makeMovie(ENTAME)} onClose={vi.fn()} />);
+
+        expect(screen.queryByRole('button', { name: /Reprendre/ })).not.toBeInTheDocument();
+    });
+
+    test('affiche « Vu » pour un film vu', () => {
+        render(<MovieModal movie={makeMovie({ watched: true })} onClose={vi.fn()} />);
+
+        expect(screen.getByText('Vu')).toBeInTheDocument();
+    });
+
+    test('n\'affiche pas « Vu » pour un film pas encore vu', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.queryByText('Vu')).not.toBeInTheDocument();
     });
 });

@@ -124,3 +124,15 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 **Ce que j'ai écarté :**
 - tout le casting en texte dans une colonne de la table des films : impossible ensuite de chercher « tous les films avec cet acteur » ;
 - deux tables, une pour les acteurs (chacun une seule fois) et une pour qui joue dans quoi : plus juste, mais plus compliqué que ce dont j'ai besoin aujourd'hui. Je le ferai si j'ajoute une page par acteur.
+
+## 14. La reprise de lecture
+
+**Ce que j'ai choisi :** pendant qu'un film tourne dans le site, le lecteur envoie au serveur où il en est : toutes les 10 secondes, à chaque pause, à la fin du film et quand je ferme le lecteur. Le serveur garde la dernière position dans une table `progress`, une ligne par film. La fiche propose ensuite « Reprendre à 1:12:05 » ou « Recommencer », et la carte du film affiche une petite barre de progression.
+
+**Les règles :** une position dans la première minute ne compte pas (c'était sans doute un essai). À partir de 95 % du film, je suis dans le générique : le film est marqué « vu » et repartira du début. Ces règles sont appliquées par le serveur, pour qu'elles soient les mêmes sur mon Mac et sur mon iPhone.
+
+**Pourquoi :** c'est ce qu'on attend d'un media center comme Kodi ou Netflix. J'ai fait une table à part plutôt que des colonnes dans la table des films : elle s'ajoute toute seule à une base qui existe déjà, et la synchronisation, qui réécrit les infos des films, ne peut pas effacer ma progression.
+
+**Limites :** les films ouverts dans VLC ne sont pas suivis, car VLC lit le fichier sans passer par le site. Il n'y a qu'une seule progression par film, pas une par personne.
+
+**Ce que j'ai écarté :** garder la position dans le navigateur (localStorage). C'est plus simple, mais elle serait perdue en changeant d'appareil : je ne pourrais pas commencer un film sur mon Mac et le finir sur mon iPhone.

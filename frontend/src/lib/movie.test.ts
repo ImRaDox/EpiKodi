@@ -18,6 +18,8 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         rating: null,
         playableInBrowser: false,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
         ...overrides,
     };
 }

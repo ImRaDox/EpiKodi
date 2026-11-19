@@ -24,6 +24,8 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         rating: 8.3,
         playableInBrowser: false,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
         ...overrides,
     };
 }
@@ -121,5 +123,35 @@ describe('MovieCard : sélection', () => {
         render(<MovieCard movie={makeMovie()} />);
 
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+});
+
+// Reprise de lecture, sur la carte :
+//   - film entamé : une barre de progression (role="progressbar", « Déjà regardé »),
+//     avec la part regardée en pourcentage, arrondie
+//   - film vu : « ✓ Vu » sous l'année
+describe('MovieCard : progression', () => {
+    test('affiche la part du film déjà regardée', () => {
+        render(<MovieCard movie={makeMovie({ progress: { position: 1800, duration: 7200 } })} />);
+
+        expect(screen.getByRole('progressbar', { name: 'Déjà regardé' })).toHaveAttribute('aria-valuenow', '25');
+    });
+
+    test('pas de barre pour un film jamais commencé', () => {
+        render(<MovieCard movie={makeMovie()} />);
+
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('affiche « ✓ Vu » pour un film vu', () => {
+        render(<MovieCard movie={makeMovie({ watched: true })} />);
+
+        expect(screen.getByText('✓ Vu')).toBeInTheDocument();
+    });
+
+    test('n\'affiche pas « Vu » pour un film pas encore vu', () => {
+        render(<MovieCard movie={makeMovie()} />);
+
+        expect(screen.queryByText('✓ Vu')).not.toBeInTheDocument();
     });
 });

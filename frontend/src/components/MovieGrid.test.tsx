@@ -22,6 +22,8 @@ function makeMovie(id: number, title: string): Movie {
         rating: null,
         playableInBrowser: false,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
     };
 }
 

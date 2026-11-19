@@ -4,12 +4,12 @@ import { displayTitle, displayYear } from '../lib/movie.ts';
 import { letterboxdUrl } from '../lib/letterboxd.ts';
 import { BoutonVlc } from './BoutonVlc.tsx';
 import { Casting } from './Casting.tsx';
+import { formatDuree } from '../lib/temps.ts';
 
 type Props = {
     movie: Movie;
     onClose: () => void;
-    onPlay?: (movie: Movie) => void;
-    // pour les tests (transmis au casting)
+    onPlay?: (movie: Movie, startAt: number) => void;
     fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
@@ -57,6 +57,7 @@ export function MovieModal({ movie, onClose, onPlay, fetchFn }: Props) {
                     <p className="fenetre-infos">
                         {year && <span className="fenetre-annee">{year}</span>}
                         {movie.rating !== null && <span className="fenetre-note">★ {movie.rating.toFixed(1)}</span>}
+                        {movie.watched && <span className="fenetre-vu">Vu</span>}
                     </p>
                 </div>
             </div>
@@ -64,8 +65,18 @@ export function MovieModal({ movie, onClose, onPlay, fetchFn }: Props) {
             <div className="fenetre-corps">
                 <p className="fenetre-resume">{movie.overview ?? 'Pas de résumé disponible.'}</p>
                 <div className="fenetre-actions">
-                    {onPlay && (
-                        <button type="button" className="bouton-principal" onClick={() => onPlay(movie)}>
+                    {onPlay && movie.progress && (
+                        <>
+                            <button type="button" className="bouton-principal" onClick={() => onPlay(movie, movie.progress?.position ?? 0)}>
+                                Reprendre à {formatDuree(movie.progress.position)}
+                            </button>
+                            <button type="button" onClick={() => onPlay(movie, 0)}>
+                                Recommencer
+                            </button>
+                        </>
+                    )}
+                    {onPlay && !movie.progress && (
+                        <button type="button" className="bouton-principal" onClick={() => onPlay(movie, 0)}>
                             Lancer le film
                         </button>
                     )}

@@ -1,7 +1,7 @@
 import type { Movie } from './types.ts';
 import App from './App.tsx';
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 // <App fetchFn={fetchFn} />
 //   Page principale. Au démarrage, elle charge la bibliothèque avec fetchFn('/api/movies')
@@ -28,6 +28,8 @@ function makeMovie(id: number, title: string, playableInBrowser = false): Movie 
         rating: null,
         playableInBrowser,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
     };
 }
 
@@ -302,5 +304,53 @@ describe('App : lecture', () => {
 
         expect(laVideo()).toBeNull();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+});
+
+// <App /> : reprise de lecture
+//   - un film entamé propose « Reprendre à … » dans sa fiche, et le lecteur démarre à cette position
+//   - quand le lecteur enregistre une position, la fiche du film la propose tout de suite
+//     (sans recharger la bibliothèque)
+describe('App : reprise de lecture', () => {
+    function serveur(films: Movie[], reponseProgression: unknown) {
+        return vi.fn(async (url: string, _init?: RequestInit) => {
+            let corps: unknown = films;
+            if (url.endsWith('/cast')) corps = [];
+            if (url.endsWith('/progress')) corps = reponseProgression;
+            return new Response(JSON.stringify(corps), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            });
+        });
+    }
+
+    test('« Reprendre à … » lance le lecteur à la position enregistrée', async () => {
+        const film = { ...makeMovie(7, 'Chungking Express', true), progress: { position: 4325, duration: 7200 } };
+        render(<App fetchFn={serveur([film], null)} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Chungking Express' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Reprendre à 1:12:05' }));
+
+        expect(document.querySelector('video')).toHaveAttribute('src', '/api/movies/7/stream#t=4325');
+    });
+
+    test('après une pause dans le lecteur, la fiche propose de reprendre à cette position', async () => {
+        const film = makeMovie(7, 'Chungking Express', true);
+        const fetchFn = serveur([film], { watched: false, progress: { position: 1800, duration: 7200 } });
+        render(<App fetchFn={fetchFn} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Chungking Express' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Lancer le film' }));
+
+        const video = document.querySelector('video') as HTMLVideoElement;
+        Object.defineProperty(video, 'currentTime', { configurable: true, value: 1800 });
+        Object.defineProperty(video, 'duration', { configurable: true, value: 7200 });
+        Object.defineProperty(video, 'readyState', { configurable: true, value: 1 });
+        fireEvent.pause(video);
+        await waitFor(() => expect(fetchFn).toHaveBeenCalledWith('/api/movies/7/progress', expect.objectContaining({ method: 'PUT' })));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Chungking Express' }));
+
+        expect(await screen.findByRole('button', { name: 'Reprendre à 30:00' })).toBeInTheDocument();
     });
 });

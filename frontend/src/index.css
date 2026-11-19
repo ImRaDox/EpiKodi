@@ -563,3 +563,29 @@ img.fenetre-affiche {
     font-size: 0.75rem;
     line-height: 1.2;
 }
+
+/* Reprise de lecture : la barre sous l'affiche, le repère « Vu » */
+.card-progression {
+    height: 0.25rem;
+    margin-top: 0.375rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--voile) 30%, transparent);
+}
+
+.card-progression span {
+    display: block;
+    height: 100%;
+    background: var(--lampe);
+}
+
+.vu,
+.fenetre-vu {
+    color: var(--lampe);
+    font-weight: 600;
+}
+
+.vu {
+    margin: 0.125rem 0 0;
+    font-size: 0.8125rem;
+}

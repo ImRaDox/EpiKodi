@@ -54,6 +54,17 @@ export function createDatabase(chemin: string = ':memory:'): Database.Database {
         photoUrl TEXT
     )`);
     db.exec('CREATE INDEX IF NOT EXISTS movie_cast_movieId ON movie_cast (movieId)');
+
+    // La reprise de lecture : au plus une ligne par film (movieId est la clé), créée la
+    // première fois qu'on le regarde dans le site. Une table à part, pour que la
+    // synchronisation, qui réécrit les infos des films, n'efface jamais la progression.
+    db.exec(`CREATE TABLE IF NOT EXISTS progress (
+        movieId INTEGER PRIMARY KEY REFERENCES movies(id) ON DELETE CASCADE,
+        position REAL NOT NULL,
+        duration REAL NOT NULL,
+        watched INTEGER NOT NULL,
+        updatedAt TEXT NOT NULL
+    )`);
     return db;
 }
 
@@ -97,8 +108,6 @@ export function listMovies(db: Database.Database): Movie[] {
     return db.prepare('SELECT * FROM movies ORDER BY id').all() as Movie[];
 }
 
-// Remplace le casting d'un film par la liste donnée, dans cet ordre.
-// Tout se fait dans une transaction : soit tout est enregistré, soit rien.
 export function saveCast(db: Database.Database, movieId: number, acteurs: CastMember[]): void {
     const supprimer = db.prepare('DELETE FROM movie_cast WHERE movieId = ?');
     const ajouter = db.prepare(`
@@ -121,4 +130,38 @@ export function getCastByMovieId(db: Database.Database, movieId: number): CastMe
         WHERE movieId = ?
         ORDER BY position
     `).all(movieId) as CastMember[];
+}
+
+export type SavedProgress = {
+    position: number;
+    duration: number;
+    watched: boolean;
+};
+
+export function getProgress(db: Database.Database, movieId: number): SavedProgress | null {
+    const ligne = db.prepare('SELECT position, duration, watched FROM progress WHERE movieId = ?').get(movieId) as
+        | { position: number; duration: number; watched: number }
+        | undefined;
+    if (ligne === undefined) {
+        return null;
+    }
+    return { position: ligne.position, duration: ligne.duration, watched: ligne.watched === 1 };
+}
+
+export function saveProgress(db: Database.Database, movieId: number, progression: SavedProgress): void {
+    db.prepare(`
+        INSERT INTO progress (movieId, position, duration, watched, updatedAt)
+        VALUES (@movieId, @position, @duration, @watched, @updatedAt)
+        ON CONFLICT(movieId) DO UPDATE SET
+            position = excluded.position,
+            duration = excluded.duration,
+            watched = excluded.watched,
+            updatedAt = excluded.updatedAt
+    `).run({
+        movieId,
+        position: progression.position,
+        duration: progression.duration,
+        watched: progression.watched ? 1 : 0,
+        updatedAt: new Date().toISOString(),
+    });
 }

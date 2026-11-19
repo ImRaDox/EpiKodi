@@ -83,6 +83,8 @@ describe('GET /api/movies', () => {
         rating: 8.3,
         playableInBrowser: false,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
       },
     ]);
   });
@@ -117,6 +119,8 @@ describe('GET /api/movies', () => {
         rating: null,
         playableInBrowser: false,
         hasSubtitles: false,
+        watched: false,
+        progress: null,
       },
     ]);
   });
@@ -156,6 +160,8 @@ describe('GET /api/movies/:id', () => {
       rating: 8.3,
       playableInBrowser: false,
       hasSubtitles: false,
+      watched: false,
+      progress: null,
     });
   });
 

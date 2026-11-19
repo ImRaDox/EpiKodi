@@ -15,8 +15,6 @@ export type SyncOptions = {
 
 export type SyncSummary = { identified: number; unidentified: number; skipped: number; failed: number };
 
-// Va chercher le casting sur TMDB et l'enregistre. Si TMDB plante, le film reste
-// dans la bibliothèque sans casting : il sera retenté à la prochaine synchronisation.
 async function enregistrerCasting(
     db: Database.Database,
     movieId: number,
@@ -26,7 +24,6 @@ async function enregistrerCasting(
     try {
         saveCast(db, movieId, await castFn(tmdbId));
     } catch {
-        // pas de casting pour l'instant
     }
 }
 
@@ -41,8 +38,6 @@ export async function syncLibrary(
     for (const filePath of chemins) {
         const existingMovie = getMovieByPath(db, filePath);
         if (existingMovie) {
-            // Film déjà connu mais sans casting (synchronisé avant l'ajout du casting,
-            // ou TMDB avait planté) : on complète seulement le casting.
             if (existingMovie.tmdbId !== null && getCastByMovieId(db, existingMovie.id).length === 0) {
                 await enregistrerCasting(db, existingMovie.id, existingMovie.tmdbId, castFn);
             }

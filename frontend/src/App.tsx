@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { MovieGrid } from './components/MovieGrid.tsx';
 import { MovieModal } from './components/MovieModal.tsx';
-import type { Movie } from './types.ts';
+import type { Movie, ProgressUpdate } from './types.ts';
 import { TmdbAttribution } from './components/TmdbAttribution.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
@@ -21,7 +21,7 @@ type Props = {
 export default function App({ fetchFn = fetch }: Props) {
     const [state, setState] = useState<State>({ status: 'loading' });
     const [selectedMovie, setSelectedMovie] = useState<Movie | null>(null);
-    const [filmEnLecture, setFilmEnLecture] = useState<Movie | null>(null);
+    const [lecture, setLecture] = useState<{ movie: Movie; startAt: number } | null>(null);
     const [version, setVersion] = useState(0);
     const [search, setSearch] = useState('');
 
@@ -43,11 +43,20 @@ export default function App({ fetchFn = fetch }: Props) {
 
     const visibles = state.status === 'ready' ? state.movies.filter((movie) => matchesSearch(movie, search)) : [];
 
-    function lancerLecture(movie: Movie) {
+    function lancerLecture(movie: Movie, startAt: number) {
         setSelectedMovie(null);
-        setFilmEnLecture(movie);
+        setLecture({ movie, startAt });
     }
-        return (
+
+    function mettreAJourProgression(movieId: number, etat: ProgressUpdate) {
+        setState((precedent) =>
+            precedent.status === 'ready'
+                ? { ...precedent, movies: precedent.movies.map((film) => (film.id === movieId ? { ...film, ...etat } : film)) }
+                : precedent,
+        );
+    }
+
+    return (
         <>
             <h1>EpiKodi</h1>
             <div className="outils">
@@ -73,8 +82,14 @@ export default function App({ fetchFn = fetch }: Props) {
                     fetchFn={fetchFn}
                 />
             )}
-            {filmEnLecture && (
-                <Lecteur movie={filmEnLecture} onClose={() => setFilmEnLecture(null)} />
+            {lecture && (
+                <Lecteur
+                    movie={lecture.movie}
+                    startAt={lecture.startAt}
+                    onClose={() => setLecture(null)}
+                    onProgress={mettreAJourProgression}
+                    fetchFn={fetchFn}
+                />
             )}
             <TmdbAttribution />
         </>

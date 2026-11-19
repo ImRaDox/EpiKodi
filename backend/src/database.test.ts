@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId } from './database.ts';
+import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress } from './database.ts';
 
 // API à écrire dans database.js :
 //
@@ -185,5 +185,56 @@ describe('casting', () => {
   test('refuse un casting pour un film qui n\'existe pas (clé étrangère)', () => {
     expect(() => saveCast(db, 999, [TONY])).toThrow();
     expect(getCastByMovieId(db, 999)).toEqual([]);
+  });
+});
+
+// saveProgress(db, movieId, { position, duration, watched })  -> enregistre ou remplace
+// getProgress(db, movieId)  -> { position, duration, watched } ou null si jamais regardé
+// watched est un vrai booléen côté JavaScript (SQLite le range en 0 ou 1).
+describe('progression', () => {
+  beforeEach(() => {
+    saveMovie(db, INCEPTION);
+    saveMovie(db, TROPA);
+  });
+
+  test('renvoie null pour un film jamais regardé', () => {
+    expect(getProgress(db, 1)).toBeNull();
+  });
+
+  test('enregistre la progression et la relit', () => {
+    saveProgress(db, 1, { position: 4325.5, duration: 8880, watched: false });
+
+    expect(getProgress(db, 1)).toEqual({ position: 4325.5, duration: 8880, watched: false });
+  });
+
+  test('watched revient en vrai booléen', () => {
+    saveProgress(db, 1, { position: 0, duration: 8880, watched: true });
+
+    expect(getProgress(db, 1)?.watched).toBe(true);
+  });
+
+  test('enregistrer à nouveau remplace l\'ancienne progression', () => {
+    saveProgress(db, 1, { position: 100, duration: 8880, watched: false });
+    saveProgress(db, 1, { position: 2000, duration: 8880, watched: false });
+
+    expect(getProgress(db, 1)).toEqual({ position: 2000, duration: 8880, watched: false });
+  });
+
+  test('chaque film a sa propre progression', () => {
+    saveProgress(db, 1, { position: 100, duration: 8880, watched: false });
+
+    expect(getProgress(db, 2)).toBeNull();
+  });
+
+  test('la synchronisation (saveMovie) n\'efface pas la progression', () => {
+    saveProgress(db, 1, { position: 4325, duration: 8880, watched: false });
+
+    saveMovie(db, { ...INCEPTION, title: 'Inception (nouveau titre)' });
+
+    expect(getProgress(db, 1)).toEqual({ position: 4325, duration: 8880, watched: false });
+  });
+
+  test('refuse une progression pour un film qui n\'existe pas (clé étrangère)', () => {
+    expect(() => saveProgress(db, 999, { position: 100, duration: 8880, watched: false })).toThrow();
   });
 });
