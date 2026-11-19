@@ -112,3 +112,15 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 **Limites :** la base du conteneur est séparée de celle de mon Mac, parce que le chemin des films n'est pas le même. Il faut donc une synchronisation au premier lancement. Et Docker ne remplace pas `npm run dev` pour coder : je garde les deux.
 
 **Ce que j'ai écarté :** deux conteneurs, un pour le site avec un serveur web comme Nginx et un pour l'API. C'est plus courant dans les gros projets, mais pour moi ça faisait une configuration en plus, alors que mon serveur Fastify savait déjà envoyer des fichiers.
+
+## 13. Le casting dans une table à part
+
+**Ce que j'ai choisi :** pendant la synchronisation, le serveur récupère sur TMDB les 10 premiers acteurs de chaque film (nom, rôle, photo) et les range dans une nouvelle table, `movie_cast`. Chaque ligne est un acteur dans un film, et elle pointe vers le film avec une clé étrangère (`movieId`). La fiche d'un film demande son casting au serveur quand on l'ouvre (`GET /api/movies/:id/cast`).
+
+**Pourquoi :** un film a plusieurs acteurs, ils ne tiennent donc pas dans une colonne de la table des films. Une table à part, c'est la façon normale de ranger une relation « un film, plusieurs acteurs » dans une base. Le casting n'est pas envoyé avec la liste des films : la grille n'en a pas besoin, et ça l'alourdirait pour rien. Les films synchronisés avant l'arrivée du casting le reçoivent à la synchronisation suivante, sans refaire la recherche du film.
+
+**Limites :** un acteur qui joue dans deux de mes films (Tony Leung) est enregistré deux fois. Et si TMDB ne connaît aucun acteur pour un film, la synchronisation le redemande à chaque fois.
+
+**Ce que j'ai écarté :**
+- tout le casting en texte dans une colonne de la table des films : impossible ensuite de chercher « tous les films avec cet acteur » ;
+- deux tables, une pour les acteurs (chacun une seule fois) et une pour qui joue dans quoi : plus juste, mais plus compliqué que ce dont j'ai besoin aujourd'hui. Je le ferai si j'ajoute une page par acteur.

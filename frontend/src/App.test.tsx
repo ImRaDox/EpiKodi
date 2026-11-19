@@ -31,10 +31,10 @@ function makeMovie(id: number, title: string, playableInBrowser = false): Movie 
     };
 }
 
-// Faux fetch qui répond 200 avec ces films.
+// Faux fetch qui répond 200 avec ces films (et un casting vide pour les fiches).
 function fauxFetch(movies: Movie[]) {
-    return vi.fn(async (_url: string) =>
-        new Response(JSON.stringify(movies), {
+    return vi.fn(async (url: string) =>
+        new Response(JSON.stringify(url.endsWith('/cast') ? [] : movies), {
             status: 200,
             headers: { 'content-type': 'application/json' },
         }),

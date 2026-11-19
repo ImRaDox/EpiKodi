@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { createDatabase, getMovieByPath, listMovies } from './database.ts';
+import { createDatabase, getCastByMovieId, getMovieByPath, listMovies } from './database.ts';
 import { syncLibrary } from './sync.ts';
-import type { TmdbMovie } from './tmdb.ts';
+import type { CastMember, TmdbMovie } from './tmdb.ts';
 import type Database from 'better-sqlite3';
 
 // syncLibrary(db, dossier, { scanFn, searchFn })
@@ -60,10 +60,14 @@ let db: Database.Database;
 
 beforeEach(() => {
   db = createDatabase(':memory:');
+  // Sans castFn, la synchro utilise le vrai getCast : sans jeton, il échoue tout de suite,
+  // donc aucun test ne peut appeler le vrai TMDB par accident.
+  vi.stubEnv('TMDB_TOKEN', '');
 });
 
 afterEach(() => {
   db.close();
+  vi.unstubAllEnvs();
 });
 
 describe('syncLibrary : nouveaux films', () => {
@@ -201,5 +205,94 @@ describe('syncLibrary : erreurs', () => {
     await expect(
       syncLibrary(db, '/nimporte/quoi', { scanFn, searchFn: fauxSearch() })
     ).rejects.toThrow('dossier introuvable');
+  });
+});
+
+// syncLibrary(db, dossier, { scanFn, searchFn, castFn })
+//   Le casting : castFn(tmdbId) renvoie les acteurs d'un film (getCast par défaut).
+//   - nouveau film identifié          -> son casting est enregistré
+//   - nouveau film non identifié      -> pas de castFn (on n'a pas d'id TMDB)
+//   - castFn plante                   -> le film est quand même enregistré et compté identifié,
+//                                        simplement sans casting
+//   - film déjà connu, identifié, mais sans casting (synchronisé avant l'ajout du casting)
+//                                     -> on complète son casting, sans refaire la recherche
+//   - film déjà connu avec son casting -> on ne fait rien
+describe('syncLibrary : casting', () => {
+  const ACTEURS: CastMember[] = [
+    { name: 'Leonardo DiCaprio', character: 'Cobb', photoUrl: null },
+    { name: 'Elliot Page', character: 'Ariane', photoUrl: null },
+  ];
+
+  function fauxCast() {
+    return vi.fn(async (_tmdbId: number) => ACTEURS);
+  }
+
+  function idDe(chemin: string) {
+    const film = getMovieByPath(db, chemin);
+    if (film === null) throw new Error(`${chemin} n'est pas en base`);
+    return film.id;
+  }
+
+  test('enregistre le casting d\'un nouveau film identifié', async () => {
+    const castFn = fauxCast();
+
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
+
+    expect(castFn).toHaveBeenCalledWith(27205);
+    expect(getCastByMovieId(db, idDe(INCEPTION))).toEqual(ACTEURS);
+  });
+
+  test('ne cherche pas de casting pour un film non identifié', async () => {
+    const castFn = fauxCast();
+
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn });
+
+    expect(castFn).not.toHaveBeenCalled();
+  });
+
+  test('si le casting plante, le film est quand même enregistré et identifié', async () => {
+    const castFn = vi.fn(async (_tmdbId: number): Promise<CastMember[]> => {
+      throw new Error('réseau coupé');
+    });
+
+    const resume = await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
+
+    expect(getMovieByPath(db, INCEPTION)).toMatchObject({ tmdbId: 27205 });
+    expect(getCastByMovieId(db, idDe(INCEPTION))).toEqual([]);
+    expect(resume).toMatchObject({ identified: 1, failed: 0 });
+  });
+
+  test('complète le casting d\'un film déjà connu qui n\'en a pas, sans refaire la recherche', async () => {
+    const plante = vi.fn(async (_tmdbId: number): Promise<CastMember[]> => {
+      throw new Error('réseau coupé');
+    });
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: plante });
+
+    const searchFn = fauxSearch();
+    const castFn = fauxCast();
+    const resume = await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn, castFn });
+
+    expect(searchFn).not.toHaveBeenCalled();
+    expect(castFn).toHaveBeenCalledWith(27205);
+    expect(getCastByMovieId(db, idDe(INCEPTION))).toEqual(ACTEURS);
+    expect(resume).toMatchObject({ skipped: 1 });
+  });
+
+  test('ne redemande pas le casting d\'un film qui l\'a déjà', async () => {
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: fauxCast() });
+
+    const castFn = fauxCast();
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
+
+    expect(castFn).not.toHaveBeenCalled();
+  });
+
+  test('ne cherche pas de casting pour un film déjà connu mais non identifié', async () => {
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn: fauxCast() });
+
+    const castFn = fauxCast();
+    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn });
+
+    expect(castFn).not.toHaveBeenCalled();
   });
 });

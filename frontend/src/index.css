@@ -502,3 +502,64 @@ img.fenetre-affiche {
     line-height: 1;
     cursor: pointer;
 }
+
+/* Casting, dans la fiche : une rangée de visages ronds qui défile de côté */
+.casting {
+    min-width: 0;
+}
+
+.casting h3 {
+    margin: 0 0 0.75rem;
+    color: var(--voile);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.casting-liste {
+    display: flex;
+    gap: 1rem;
+    margin: 0;
+    padding: 0 0 0.5rem;
+    overflow-x: auto;
+    list-style: none;
+}
+
+.acteur {
+    flex: none;
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 0.3rem;
+    width: 5.5rem;
+    text-align: center;
+}
+
+.acteur-photo {
+    width: 4.5rem;
+    height: 4.5rem;
+    border-radius: 50%;
+    background: var(--loge);
+    object-fit: cover;
+}
+
+.acteur-photo-vide {
+    display: grid;
+    place-items: center;
+    color: var(--voile);
+    font-size: 1.5rem;
+    font-weight: 600;
+}
+
+.acteur-nom {
+    font-size: 0.85rem;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.acteur-role {
+    color: var(--voile);
+    font-size: 0.75rem;
+    line-height: 1.2;
+}

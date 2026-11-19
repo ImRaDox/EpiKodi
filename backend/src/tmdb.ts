@@ -113,3 +113,50 @@ async function originalPoster(film: TmdbResult, token: string, fetchFn: FetchFn)
         return null;
     }
 }
+
+export type CastMember = {
+    name: string;
+    character: string | null;
+    photoUrl: string | null;
+};
+
+type TmdbCredit = {
+    name: string;
+    character?: string | null;
+    profile_path: string | null;
+    order?: number;
+};
+
+const MAX_ACTEURS = 10;
+
+// Les acteurs principaux d'un film : les MAX_ACTEURS premiers du générique
+// (le champ `order` de TMDB), avec leur rôle et leur photo.
+export async function getCast(
+    tmdbId: number,
+    // fetchFn et token : pour les tests
+    { fetchFn = fetch, token = process.env.TMDB_TOKEN }: { fetchFn?: FetchFn; token?: string } = {},
+): Promise<CastMember[]> {
+    if (!token) {
+        throw new Error('TMDB_TOKEN manquant : vérifie ton fichier .env');
+    }
+
+    const url = new URL(`https://api.themoviedb.org/3/movie/${tmdbId}/credits`);
+    url.searchParams.set('language', 'fr-FR');
+
+    const reponse = await fetchFn(url, {
+        headers: { Authorization: `Bearer ${token}` },
+    });
+
+    if (!reponse.ok) {
+        throw new Error(`TMDB a répondu avec le code ${reponse.status}`);
+    }
+
+    const data = await reponse.json() as { cast?: TmdbCredit[] };
+    const acteurs = [...(data.cast ?? [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    return acteurs.slice(0, MAX_ACTEURS).map((acteur) => ({
+        name: acteur.name,
+        character: acteur.character || null,
+        photoUrl: acteur.profile_path ? `https://image.tmdb.org/t/p/w185${acteur.profile_path}` : null,
+    }));
+}

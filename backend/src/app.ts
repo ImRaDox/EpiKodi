@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type Database from 'better-sqlite3';
-import { getMovieById, listMovies, type Movie } from './database.ts';
+import { getCastByMovieId, getMovieById, listMovies, type Movie } from './database.ts';
 import { syncLibrary, type SyncSummary } from './sync.ts';
 import fastifyStatic from '@fastify/static';
 import { readFile, stat } from 'node:fs/promises';
@@ -84,7 +84,21 @@ export function buildApp(db: Database.Database,
             etag: false,
             lastModified: false,
             cacheControl: false,
-});
+        });
+    });
+
+    app.get<{ Params: { id: string } }>('/api/movies/:id/cast', async (request, reply) => {
+        const id = Number(request.params.id);
+
+        if (!Number.isInteger(id)) {
+            return reply.status(400).send({ error: 'Identifiant invalide' });
+        }
+
+        if (getMovieById(db, id) === null) {
+            return reply.status(404).send({ error: 'Film introuvable' });
+        }
+
+        return getCastByMovieId(db, id);
     });
 
     app.get<{ Params: { id: string } }>('/api/movies/:id/subtitles', async (request, reply) => {

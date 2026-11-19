@@ -11,3 +11,10 @@ export type Movie = {
     playableInBrowser: boolean;
     hasSubtitles: boolean;
 };
+
+// Un acteur du casting d'un film (GET /api/movies/:id/cast).
+export type CastMember = {
+    name: string;
+    character: string | null;
+    photoUrl: string | null;
+};

@@ -231,3 +231,20 @@ describe('MovieModal : VLC', () => {
         expect(decodeURIComponent(href)).toContain('/api/movies/42/stream');
     });
 });
+
+describe('MovieModal : casting', () => {
+    test('affiche le casting du film dans la fiche', async () => {
+        const fetchFn = vi.fn(async (_url: string) =>
+            new Response(JSON.stringify([{ name: 'Tony Leung', character: 'Le matricule 663', photoUrl: null }]), {
+                status: 200,
+                headers: { 'content-type': 'application/json' },
+            }),
+        );
+
+        render(<MovieModal movie={makeMovie({ id: 13 })} onClose={vi.fn()} fetchFn={fetchFn} />);
+
+        expect(await screen.findByRole('region', { name: 'Casting' })).toBeInTheDocument();
+        expect(screen.getByText('Tony Leung')).toBeInTheDocument();
+        expect(fetchFn).toHaveBeenCalledWith('/api/movies/13/cast');
+    });
+});

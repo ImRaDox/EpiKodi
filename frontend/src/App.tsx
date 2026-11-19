@@ -6,7 +6,7 @@ import { TmdbAttribution } from './components/TmdbAttribution.tsx';
 import { SyncButton } from './components/SyncButton.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { matchesSearch } from './lib/search.ts';
-import {Lecteur} from "./components/Lecteur.tsx";
+import { Lecteur } from './components/Lecteur.tsx';
 
 type State =
     | { status: 'loading' }
@@ -66,8 +66,12 @@ export default function App({ fetchFn = fetch }: Props) {
                     : <MovieGrid movies={visibles} onSelect={setSelectedMovie} />
             )}
             {selectedMovie && (
-                <MovieModal movie={selectedMovie} onClose={() => setSelectedMovie(null)} onPlay={selectedMovie.playableInBrowser ? lancerLecture : undefined}
-/>
+                <MovieModal
+                    movie={selectedMovie}
+                    onClose={() => setSelectedMovie(null)}
+                    onPlay={selectedMovie.playableInBrowser ? lancerLecture : undefined}
+                    fetchFn={fetchFn}
+                />
             )}
             {filmEnLecture && (
                 <Lecteur movie={filmEnLecture} onClose={() => setFilmEnLecture(null)} />

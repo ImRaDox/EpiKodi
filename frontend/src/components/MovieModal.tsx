@@ -2,15 +2,18 @@ import { useEffect } from 'react';
 import type { Movie } from '../types.ts';
 import { displayTitle, displayYear } from '../lib/movie.ts';
 import { letterboxdUrl } from '../lib/letterboxd.ts';
-import { BoutonVlc } from "./BoutonVlc.tsx";
+import { BoutonVlc } from './BoutonVlc.tsx';
+import { Casting } from './Casting.tsx';
 
 type Props = {
     movie: Movie;
     onClose: () => void;
     onPlay?: (movie: Movie) => void;
+    // pour les tests (transmis au casting)
+    fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
-export function MovieModal({ movie, onClose, onPlay }: Props) {
+export function MovieModal({ movie, onClose, onPlay, fetchFn }: Props) {
     const title = displayTitle(movie);
     const year = displayYear(movie);
 
@@ -71,6 +74,8 @@ export function MovieModal({ movie, onClose, onPlay }: Props) {
                         Voir sur Letterboxd
                     </a>
                 </div>
+                {/* key : un autre film = un nouveau casting, repris de zéro */}
+                <Casting key={movie.id} movieId={movie.id} fetchFn={fetchFn} />
             </div>
         </div>
         </div>

@@ -1,5 +1,5 @@
 import { describe, test, expect, vi, type Mock } from 'vitest';
-import { searchMovie, type FetchFn } from './tmdb.ts';
+import { getCast, searchMovie, type FetchFn } from './tmdb.ts';
 
 // searchMovie(title, year, { fetchFn, token })
 //   - interroge GET https://api.themoviedb.org/3/search/movie (en français)
@@ -378,5 +378,89 @@ describe('searchMovie : affiche en langue d\'origine', () => {
     const film = await searchMovie('Tropa de Elite', 2007, { fetchFn, token: TOKEN_DE_TEST });
 
     expect(film?.posterUrl).toBe('https://image.tmdb.org/t/p/w500/affiche.jpg');
+  });
+});
+
+// getCast(tmdbId, { fetchFn, token })
+//   - interroge GET https://api.themoviedb.org/3/movie/<tmdbId>/credits (en français)
+//   - renvoie les 10 premiers acteurs du générique (champ `order` de TMDB), sous la forme
+//     { name, character, photoUrl } ; photoUrl en taille w185, null s'il n'y a pas de photo ;
+//     character vaut null s'il est vide
+//   - lève une erreur si TMDB répond avec un code HTTP d'erreur, ou s'il n'y a pas de jeton
+describe('getCast', () => {
+  // Faux TMDB qui renvoie `body` à toutes les adresses (fauxFetch, plus haut, réserve
+  // les adresses /3/movie/... à la fiche du film pour l'affiche en langue d'origine).
+  function fauxCredits(body: unknown, { ok = true, status = 200 } = {}) {
+    return vi.fn<FetchFn>(async () => ({ ok, status, json: async () => body }));
+  }
+
+  function acteur(order: number, extra: Record<string, unknown> = {}) {
+    return { name: `Acteur ${order}`, character: `Rôle ${order}`, profile_path: `/photo${order}.jpg`, order, ...extra };
+  }
+
+  test('appelle la route des crédits du film, en français, avec le jeton', async () => {
+    const fetchFn = fauxCredits({ cast: [] });
+
+    await getCast(11104, { fetchFn, token: TOKEN_DE_TEST });
+
+    const { url, options } = premierAppel(fetchFn);
+    expect(url.origin).toBe('https://api.themoviedb.org');
+    expect(url.pathname).toBe('/3/movie/11104/credits');
+    expect(url.searchParams.get('language')).toBe('fr-FR');
+    expect(options.headers.Authorization).toBe(`Bearer ${TOKEN_DE_TEST}`);
+  });
+
+  test('renvoie le nom, le rôle et la photo de chaque acteur', async () => {
+    const fetchFn = fauxCredits({
+      cast: [{ name: 'Tony Leung', character: 'Le matricule 663', profile_path: '/tony.jpg', order: 0 }],
+    });
+
+    const casting = await getCast(11104, { fetchFn, token: TOKEN_DE_TEST });
+
+    expect(casting).toEqual([
+      { name: 'Tony Leung', character: 'Le matricule 663', photoUrl: 'https://image.tmdb.org/t/p/w185/tony.jpg' },
+    ]);
+  });
+
+  test('range les acteurs dans l\'ordre du générique', async () => {
+    const fetchFn = fauxCredits({ cast: [acteur(2), acteur(0), acteur(1)] });
+
+    const casting = await getCast(1, { fetchFn, token: TOKEN_DE_TEST });
+
+    expect(casting.map((a) => a.name)).toEqual(['Acteur 0', 'Acteur 1', 'Acteur 2']);
+  });
+
+  test('ne garde que les 10 premiers', async () => {
+    const quinze = Array.from({ length: 15 }, (_, i) => acteur(i));
+    const fetchFn = fauxCredits({ cast: quinze });
+
+    const casting = await getCast(1, { fetchFn, token: TOKEN_DE_TEST });
+
+    expect(casting).toHaveLength(10);
+    expect(casting.at(-1)?.name).toBe('Acteur 9');
+  });
+
+  test('photoUrl vaut null sans photo, character vaut null s\'il est vide', async () => {
+    const fetchFn = fauxCredits({ cast: [acteur(0, { profile_path: null, character: '' })] });
+
+    const [premier] = await getCast(1, { fetchFn, token: TOKEN_DE_TEST });
+
+    expect(premier.photoUrl).toBeNull();
+    expect(premier.character).toBeNull();
+  });
+
+  test('renvoie une liste vide quand TMDB ne connaît aucun acteur', async () => {
+    expect(await getCast(1, { fetchFn: fauxCredits({ cast: [] }), token: TOKEN_DE_TEST })).toEqual([]);
+    expect(await getCast(1, { fetchFn: fauxCredits({}), token: TOKEN_DE_TEST })).toEqual([]);
+  });
+
+  test('lève une erreur si TMDB répond avec une erreur HTTP', async () => {
+    const fetchFn = fauxCredits({}, { ok: false, status: 404 });
+
+    await expect(getCast(1, { fetchFn, token: TOKEN_DE_TEST })).rejects.toThrow();
+  });
+
+  test('lève une erreur si aucun jeton n\'est fourni', async () => {
+    await expect(getCast(1, { fetchFn: fauxCredits({ cast: [] }), token: undefined })).rejects.toThrow();
   });
 });

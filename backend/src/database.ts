@@ -1,4 +1,5 @@
 import Database from 'better-sqlite3';
+import type { CastMember } from './tmdb.ts';
 
 export type Movie = {
     id: number;
@@ -39,6 +40,20 @@ export function createDatabase(chemin: string = ':memory:'): Database.Database {
         releaseDate TEXT,
         rating REAL
     )`);
+
+    // Le casting : une ligne par acteur et par film (relation « un film, plusieurs acteurs »).
+    // movieId pointe vers movies.id (clé étrangère) ; si un film est supprimé, son casting aussi.
+    // La table ne s'appelle pas `cast` : CAST est un mot réservé du SQL.
+    db.pragma('foreign_keys = ON');
+    db.exec(`CREATE TABLE IF NOT EXISTS movie_cast (
+        id INTEGER PRIMARY KEY,
+        movieId INTEGER NOT NULL REFERENCES movies(id) ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        name TEXT NOT NULL,
+        character TEXT,
+        photoUrl TEXT
+    )`);
+    db.exec('CREATE INDEX IF NOT EXISTS movie_cast_movieId ON movie_cast (movieId)');
     return db;
 }
 
@@ -80,4 +95,30 @@ export function getMovieById(db: Database.Database, id: number): Movie | null {
 
 export function listMovies(db: Database.Database): Movie[] {
     return db.prepare('SELECT * FROM movies ORDER BY id').all() as Movie[];
+}
+
+// Remplace le casting d'un film par la liste donnée, dans cet ordre.
+// Tout se fait dans une transaction : soit tout est enregistré, soit rien.
+export function saveCast(db: Database.Database, movieId: number, acteurs: CastMember[]): void {
+    const supprimer = db.prepare('DELETE FROM movie_cast WHERE movieId = ?');
+    const ajouter = db.prepare(`
+        INSERT INTO movie_cast (movieId, position, name, character, photoUrl)
+        VALUES (@movieId, @position, @name, @character, @photoUrl)
+    `);
+
+    const enregistrer = db.transaction(() => {
+        supprimer.run(movieId);
+        acteurs.forEach((acteur, position) => {
+            ajouter.run({ movieId, position, ...acteur });
+        });
+    });
+    enregistrer();
+}
+
+export function getCastByMovieId(db: Database.Database, movieId: number): CastMember[] {
+    return db.prepare(`
+        SELECT name, character, photoUrl FROM movie_cast
+        WHERE movieId = ?
+        ORDER BY position
+    `).all(movieId) as CastMember[];
 }

@@ -1,6 +1,6 @@
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById } from './database.ts';
+import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId } from './database.ts';
 
 // API à écrire dans database.js :
 //
@@ -140,5 +140,50 @@ describe('getMovieById', () => {
  
   test('renvoie null quand aucun film n\'a cet id', () => {
     expect(getMovieById(db, 42)).toBeNull();
+  });
+});
+
+// saveCast(db, movieId, acteurs)  -> remplace le casting du film par cette liste, dans cet ordre
+// getCastByMovieId(db, movieId)   -> renvoie le casting du film, dans l'ordre enregistré
+//                                    ([] s'il n'y en a pas)
+// Un acteur : { name, character, photoUrl } (character et photoUrl peuvent être null)
+describe('casting', () => {
+  const TONY = { name: 'Tony Leung', character: 'Le matricule 663', photoUrl: 'https://image.tmdb.org/t/p/w185/tony.jpg' };
+  const FAYE = { name: 'Faye Wong', character: 'Faye', photoUrl: null };
+  const TAKESHI = { name: 'Takeshi Kaneshiro', character: null, photoUrl: null };
+
+  beforeEach(() => {
+    saveMovie(db, INCEPTION);
+    saveMovie(db, TROPA);
+  });
+
+  test('enregistre le casting d\'un film et le relit dans le même ordre', () => {
+    saveCast(db, 1, [TONY, FAYE, TAKESHI]);
+
+    expect(getCastByMovieId(db, 1)).toEqual([TONY, FAYE, TAKESHI]);
+  });
+
+  test('renvoie une liste vide pour un film sans casting', () => {
+    expect(getCastByMovieId(db, 1)).toEqual([]);
+  });
+
+  test('chaque film a son propre casting', () => {
+    saveCast(db, 1, [TONY]);
+    saveCast(db, 2, [FAYE, TAKESHI]);
+
+    expect(getCastByMovieId(db, 1)).toEqual([TONY]);
+    expect(getCastByMovieId(db, 2)).toEqual([FAYE, TAKESHI]);
+  });
+
+  test('enregistrer à nouveau remplace l\'ancien casting au lieu de l\'ajouter', () => {
+    saveCast(db, 1, [TONY, FAYE]);
+    saveCast(db, 1, [TAKESHI]);
+
+    expect(getCastByMovieId(db, 1)).toEqual([TAKESHI]);
+  });
+
+  test('refuse un casting pour un film qui n\'existe pas (clé étrangère)', () => {
+    expect(() => saveCast(db, 999, [TONY])).toThrow();
+    expect(getCastByMovieId(db, 999)).toEqual([]);
   });
 });
