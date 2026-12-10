@@ -85,6 +85,7 @@ describe('GET /api/movies', () => {
         hasSubtitles: false,
         watched: false,
         progress: null,
+        favorite: false,
       },
     ]);
   });
@@ -121,6 +122,7 @@ describe('GET /api/movies', () => {
         hasSubtitles: false,
         watched: false,
         progress: null,
+        favorite: false,
       },
     ]);
   });
@@ -162,6 +164,7 @@ describe('GET /api/movies/:id', () => {
       hasSubtitles: false,
       watched: false,
       progress: null,
+      favorite: false,
     });
   });
 

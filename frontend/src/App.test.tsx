@@ -1,7 +1,7 @@
 import type { Movie } from './types.ts';
 import App from './App.tsx';
 import { describe, test, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 // <App fetchFn={fetchFn} />
 //   Page principale. Au démarrage, elle charge la bibliothèque avec fetchFn('/api/movies')
@@ -29,6 +29,7 @@ function makeMovie(id: number, title: string, playableInBrowser = false): Movie 
         playableInBrowser,
         hasSubtitles: false,
         watched: false,
+        favorite: false,
         progress: null,
     };
 }
@@ -325,9 +326,10 @@ describe('App : reprise de lecture', () => {
     }
 
     test('« Reprendre à … » lance le lecteur à la position enregistrée', async () => {
-        const film = { ...makeMovie(7, 'Chungking Express', true), progress: { position: 4325, duration: 7200 } };
+        const film = { ...makeMovie(7, 'Chungking Express', true), progress: { position: 4325, duration: 7200, updatedAt: '2026-12-10T09:00:00.000Z' } };
         render(<App fetchFn={serveur([film], null)} />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Chungking Express' }));
+        const rangee = await screen.findByRole('region', { name: 'Reprendre la lecture' });
+        fireEvent.click(within(rangee).getByRole('button', { name: 'Chungking Express' }));
 
         fireEvent.click(screen.getByRole('button', { name: 'Reprendre à 1:12:05' }));
 
@@ -336,7 +338,7 @@ describe('App : reprise de lecture', () => {
 
     test('après une pause dans le lecteur, la fiche propose de reprendre à cette position', async () => {
         const film = makeMovie(7, 'Chungking Express', true);
-        const fetchFn = serveur([film], { watched: false, progress: { position: 1800, duration: 7200 } });
+        const fetchFn = serveur([film], { watched: false, progress: { position: 1800, duration: 7200, updatedAt: '2026-12-10T09:00:00.000Z' } });
         render(<App fetchFn={fetchFn} />);
         fireEvent.click(await screen.findByRole('button', { name: 'Chungking Express' }));
         fireEvent.click(screen.getByRole('button', { name: 'Lancer le film' }));
@@ -349,8 +351,126 @@ describe('App : reprise de lecture', () => {
         await waitFor(() => expect(fetchFn).toHaveBeenCalledWith('/api/movies/7/progress', expect.objectContaining({ method: 'PUT' })));
 
         fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Chungking Express' }));
+        const rangee = await screen.findByRole('region', { name: 'Reprendre la lecture' });
+        fireEvent.click(within(rangee).getByRole('button', { name: 'Chungking Express' }));
 
         expect(await screen.findByRole('button', { name: 'Reprendre à 30:00' })).toBeInTheDocument();
+    });
+});
+
+// <App /> : marquer comme vu à la main
+//   Après « Marquer comme vu » dans la fiche, la fiche et la carte affichent « Vu »
+//   tout de suite, sans recharger la bibliothèque.
+describe('App : marquer comme vu', () => {
+    test('la fiche et la carte passent à « Vu »', async () => {
+        const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+            let corps: unknown = [makeMovie(7, 'Chungking Express', true)];
+            if (url.endsWith('/cast')) corps = [];
+            if (url.endsWith('/watched')) corps = { watched: true, progress: null };
+            return new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' } });
+        });
+        render(<App fetchFn={fetchFn} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Chungking Express' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Marquer comme vu' }));
+
+        expect(await screen.findByRole('button', { name: 'Marquer comme non vu' })).toBeInTheDocument();
+        expect(screen.getByText('Vu')).toBeInTheDocument();
+        expect(screen.getByText('✓ Vu')).toBeInTheDocument();
+        expect(fetchFn.mock.calls.filter(([url]) => url === '/api/movies')).toHaveLength(1);
+    });
+});
+
+// <App /> : la ligne « Reprendre la lecture »
+//   Elle apparaît au-dessus de la grille quand un film est commencé,
+//   et disparaît pendant une recherche.
+describe('App : ligne « Reprendre la lecture »', () => {
+    const ENTAME = { position: 1800, duration: 7200, updatedAt: '2026-12-10T09:00:00.000Z' };
+
+    test('apparaît quand un film est commencé', async () => {
+        render(<App fetchFn={fauxFetch([{ ...makeMovie(1, 'Inception'), progress: ENTAME }, makeMovie(2, 'Titane')])} />);
+
+        const rangee = await screen.findByRole('region', { name: 'Reprendre la lecture' });
+        expect(within(rangee).getByText('Inception')).toBeInTheDocument();
+        expect(within(rangee).queryByText('Titane')).not.toBeInTheDocument();
+    });
+
+    test('n\'apparaît pas quand aucun film n\'est commencé', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Inception')])} />);
+        await screen.findByText('Inception');
+
+        expect(screen.queryByRole('region', { name: 'Reprendre la lecture' })).not.toBeInTheDocument();
+    });
+
+    test('disparaît pendant une recherche', async () => {
+        render(<App fetchFn={fauxFetch([{ ...makeMovie(1, 'Inception'), progress: ENTAME }])} />);
+        await screen.findByRole('region', { name: 'Reprendre la lecture' });
+
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Rechercher un film' }), { target: { value: 'inc' } });
+
+        expect(screen.queryByRole('region', { name: 'Reprendre la lecture' })).not.toBeInTheDocument();
+    });
+});
+
+// <App /> : tri et filtres
+//   Les menus « Trier par » et « Afficher » changent l'ordre et le contenu de la grille.
+//   Quand le filtre ne laisse aucun film : « Aucun film dans cette sélection ».
+describe('App : tri et filtres', () => {
+    function titresDeLaGrille() {
+        return screen.getAllByRole('heading', { level: 2 }).map((titre) => titre.textContent);
+    }
+
+    test('trie par titre', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Titane'), makeMovie(2, 'Akira')])} />);
+        await screen.findByText('Titane');
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Trier par' }), { target: { value: 'titre' } });
+
+        expect(titresDeLaGrille()).toEqual(['Akira', 'Titane']);
+    });
+
+    test('n\'affiche que les films non vus', async () => {
+        render(<App fetchFn={fauxFetch([{ ...makeMovie(1, 'Titane'), watched: true }, makeMovie(2, 'Akira')])} />);
+        await screen.findByText('Titane');
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Afficher' }), { target: { value: 'non-vus' } });
+
+        expect(titresDeLaGrille()).toEqual(['Akira']);
+    });
+
+    test('prévient quand le filtre ne laisse aucun film', async () => {
+        render(<App fetchFn={fauxFetch([makeMovie(1, 'Titane')])} />);
+        await screen.findByText('Titane');
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Afficher' }), { target: { value: 'vus' } });
+
+        expect(screen.getByText('Aucun film dans cette sélection')).toBeInTheDocument();
+    });
+});
+
+// <App /> : favoris
+//   « Ajouter aux favoris » dans la fiche : le cœur apparaît sur la carte tout de suite,
+//   et le film apparaît dans le filtre « Favoris ».
+describe('App : favoris', () => {
+    test('le film passe en favori et apparaît dans le filtre « Favoris »', async () => {
+        const fetchFn = vi.fn(async (url: string, _init?: RequestInit) => {
+            let corps: unknown = [makeMovie(7, 'Chungking Express'), makeMovie(8, 'Titane')];
+            if (url.endsWith('/cast')) corps = [];
+            if (url.endsWith('/favorite')) corps = { favorite: true };
+            return new Response(JSON.stringify(corps), { status: 200, headers: { 'content-type': 'application/json' } });
+        });
+        render(<App fetchFn={fetchFn} />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Chungking Express' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Ajouter aux favoris' }));
+
+        expect(await screen.findByRole('button', { name: 'Retirer des favoris' })).toBeInTheDocument();
+        expect(screen.getByRole('img', { name: 'Favori' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+        fireEvent.change(screen.getByRole('combobox', { name: 'Afficher' }), { target: { value: 'favoris' } });
+
+        expect(screen.getByText('Chungking Express')).toBeInTheDocument();
+        expect(screen.queryByText('Titane')).not.toBeInTheDocument();
     });
 });

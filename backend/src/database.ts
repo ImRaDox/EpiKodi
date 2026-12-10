@@ -65,6 +65,13 @@ export function createDatabase(chemin: string = ':memory:'): Database.Database {
         watched INTEGER NOT NULL,
         updatedAt TEXT NOT NULL
     )`);
+
+    // Les favoris : une ligne par film mis en favori. Une table à part, comme la progression,
+    // pour que la synchronisation ne puisse pas les effacer.
+    db.exec(`CREATE TABLE IF NOT EXISTS favorites (
+        movieId INTEGER PRIMARY KEY REFERENCES movies(id) ON DELETE CASCADE,
+        addedAt TEXT NOT NULL
+    )`);
     return db;
 }
 
@@ -138,14 +145,15 @@ export type SavedProgress = {
     watched: boolean;
 };
 
-export function getProgress(db: Database.Database, movieId: number): SavedProgress | null {
-    const ligne = db.prepare('SELECT position, duration, watched FROM progress WHERE movieId = ?').get(movieId) as
-        | { position: number; duration: number; watched: number }
+// updatedAt : date du dernier enregistrement (texte ISO), pour la ligne « Reprendre la lecture ».
+export function getProgress(db: Database.Database, movieId: number): (SavedProgress & { updatedAt: string }) | null {
+    const ligne = db.prepare('SELECT position, duration, watched, updatedAt FROM progress WHERE movieId = ?').get(movieId) as
+        | { position: number; duration: number; watched: number; updatedAt: string }
         | undefined;
     if (ligne === undefined) {
         return null;
     }
-    return { position: ligne.position, duration: ligne.duration, watched: ligne.watched === 1 };
+    return { position: ligne.position, duration: ligne.duration, watched: ligne.watched === 1, updatedAt: ligne.updatedAt };
 }
 
 export function saveProgress(db: Database.Database, movieId: number, progression: SavedProgress): void {
@@ -164,4 +172,16 @@ export function saveProgress(db: Database.Database, movieId: number, progression
         watched: progression.watched ? 1 : 0,
         updatedAt: new Date().toISOString(),
     });
+}
+
+export function isFavorite(db: Database.Database, movieId: number): boolean {
+    return db.prepare('SELECT 1 FROM favorites WHERE movieId = ?').get(movieId) !== undefined;
+}
+
+export function setFavorite(db: Database.Database, movieId: number, favorite: boolean): void {
+    if (favorite) {
+        db.prepare('INSERT OR IGNORE INTO favorites (movieId, addedAt) VALUES (?, ?)').run(movieId, new Date().toISOString());
+    } else {
+        db.prepare('DELETE FROM favorites WHERE movieId = ?').run(movieId);
+    }
 }

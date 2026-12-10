@@ -12,11 +12,13 @@ export type Movie = {
     hasSubtitles: boolean;
     watched: boolean;
     progress: Progress | null;
+    favorite: boolean;
 };
 
 export type Progress = {
     position: number;
     duration: number;
+    updatedAt: string;
 };
 
 export type ProgressUpdate = Pick<Movie, 'watched' | 'progress'>;

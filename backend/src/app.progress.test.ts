@@ -42,7 +42,7 @@ describe('PUT /api/movies/:id/progress', () => {
         const response = await envoyer(1, { position: 4325, duration: DEUX_HEURES });
 
         expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual({ watched: false, progress: { position: 4325, duration: DEUX_HEURES } });
+        expect(response.json()).toEqual({ watched: false, progress: { position: 4325, duration: DEUX_HEURES, updatedAt: expect.any(String) } });
         expect(getProgress(db, 1)).toMatchObject({ position: 4325, duration: DEUX_HEURES, watched: false });
     });
 
@@ -63,7 +63,7 @@ describe('PUT /api/movies/:id/progress', () => {
 
         const response = await envoyer(1, { position: 4325, duration: DEUX_HEURES });
 
-        expect(response.json()).toEqual({ watched: true, progress: { position: 4325, duration: DEUX_HEURES } });
+        expect(response.json()).toEqual({ watched: true, progress: { position: 4325, duration: DEUX_HEURES, updatedAt: expect.any(String) } });
     });
 
     test('recommencer et s\'arrêter tôt efface l\'ancienne position', async () => {

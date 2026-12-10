@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type Database from 'better-sqlite3';
-import { getCastByMovieId, getMovieById, getProgress, listMovies, saveProgress, type Movie } from './database.ts';
-import { appliquerRegles } from './progress.ts';
+import { getCastByMovieId, getMovieById, getProgress, isFavorite, listMovies, saveProgress, setFavorite, type Movie } from './database.ts';
+import { appliquerRegles, marquerVu } from './progress.ts';
 import { syncLibrary, type SyncSummary } from './sync.ts';
 import fastifyStatic from '@fastify/static';
 import { readFile, stat } from 'node:fs/promises';
@@ -15,7 +15,7 @@ function publicProgress(db: Database.Database, movieId: number) {
     return {
         watched: sauvegarde?.watched ?? false,
         progress: sauvegarde && sauvegarde.position > 0
-            ? { position: sauvegarde.position, duration: sauvegarde.duration }
+            ? { position: sauvegarde.position, duration: sauvegarde.duration, updatedAt: sauvegarde.updatedAt }
             : null,
     };
 }
@@ -27,6 +27,7 @@ async function toPublicMovie(db: Database.Database, { filePath, ...movie }: Movi
         playableInBrowser: filePath.toLowerCase().endsWith('.mp4'),
         hasSubtitles: srt !== null,
         ...publicProgress(db, movie.id),
+        favorite: isFavorite(db, movie.id),
     };
 }
 
@@ -144,6 +145,54 @@ export function buildApp(db: Database.Database,
             saveProgress(db, id, { position: regles.position, duration, watched: regles.watched });
 
             return publicProgress(db, id);
+        },
+    );
+
+    app.put<{ Params: { id: string }; Body: { watched?: unknown } }>(
+        '/api/movies/:id/watched',
+        async (request, reply) => {
+            const id = Number(request.params.id);
+
+            if (!Number.isInteger(id)) {
+                return reply.status(400).send({ error: 'Identifiant invalide' });
+            }
+
+            if (getMovieById(db, id) === null) {
+                return reply.status(404).send({ error: 'Film introuvable' });
+            }
+
+            const { watched } = request.body ?? {};
+            if (typeof watched !== 'boolean') {
+                return reply.status(400).send({ error: 'watched doit valoir true ou false' });
+            }
+
+            saveProgress(db, id, marquerVu(getProgress(db, id), watched));
+
+            return publicProgress(db, id);
+        },
+    );
+
+    app.put<{ Params: { id: string }; Body: { favorite?: unknown } }>(
+        '/api/movies/:id/favorite',
+        async (request, reply) => {
+            const id = Number(request.params.id);
+
+            if (!Number.isInteger(id)) {
+                return reply.status(400).send({ error: 'Identifiant invalide' });
+            }
+
+            if (getMovieById(db, id) === null) {
+                return reply.status(404).send({ error: 'Film introuvable' });
+            }
+
+            const { favorite } = request.body ?? {};
+            if (typeof favorite !== 'boolean') {
+                return reply.status(400).send({ error: 'favorite doit valoir true ou false' });
+            }
+
+            setFavorite(db, id, favorite);
+
+            return { favorite: isFavorite(db, id) };
         },
     );
 

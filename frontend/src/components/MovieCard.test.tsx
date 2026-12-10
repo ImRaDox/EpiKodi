@@ -25,6 +25,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         playableInBrowser: false,
         hasSubtitles: false,
         watched: false,
+        favorite: false,
         progress: null,
         ...overrides,
     };
@@ -132,7 +133,7 @@ describe('MovieCard : sélection', () => {
 //   - film vu : « ✓ Vu » sous l'année
 describe('MovieCard : progression', () => {
     test('affiche la part du film déjà regardée', () => {
-        render(<MovieCard movie={makeMovie({ progress: { position: 1800, duration: 7200 } })} />);
+        render(<MovieCard movie={makeMovie({ progress: { position: 1800, duration: 7200, updatedAt: '2026-12-10T09:00:00.000Z' } })} />);
 
         expect(screen.getByRole('progressbar', { name: 'Déjà regardé' })).toHaveAttribute('aria-valuenow', '25');
     });
@@ -153,5 +154,17 @@ describe('MovieCard : progression', () => {
         render(<MovieCard movie={makeMovie()} />);
 
         expect(screen.queryByText('✓ Vu')).not.toBeInTheDocument();
+    });
+
+    test('affiche un cœur pour un favori', () => {
+        render(<MovieCard movie={makeMovie({ favorite: true })} />);
+
+        expect(screen.getByRole('img', { name: 'Favori' })).toBeInTheDocument();
+    });
+
+    test('n\'affiche pas de cœur pour un film qui n\'est pas en favori', () => {
+        render(<MovieCard movie={makeMovie()} />);
+
+        expect(screen.queryByRole('img', { name: 'Favori' })).not.toBeInTheDocument();
     });
 });

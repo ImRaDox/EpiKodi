@@ -31,6 +31,7 @@ export function MovieCard({ movie, onSelect }: Props) {
             {movie.posterUrl
                 ? <img className="poster" src={movie.posterUrl} alt={title ?? ''} />
                 : <p className="poster poster-vide">Pas d'affiche</p>}
+            {movie.favorite && <span className="favori" role="img" aria-label="Favori">♥</span>}
             {movie.progress && movie.progress.duration > 0 && (
                 <ProgressBar pourcentage={(movie.progress.position / movie.progress.duration) * 100} />
             )}

@@ -36,6 +36,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         playableInBrowser: false,
         hasSubtitles: false,
         watched: false,
+        favorite: false,
         progress: null,
         ...overrides,
     };
@@ -256,7 +257,7 @@ describe('MovieModal : casting', () => {
 //     et « Recommencer » (onPlay(film, 0)), à la place de « Lancer le film »
 //   - film vu : « Vu » à côté de l'année et de la note
 describe('MovieModal : reprise de lecture', () => {
-    const ENTAME = { progress: { position: 4325, duration: 7200 } };
+    const ENTAME = { progress: { position: 4325, duration: 7200, updatedAt: '2026-12-10T09:00:00.000Z' } };
 
     test('propose de reprendre là où on s\'était arrêté', () => {
         const onPlay = vi.fn();
@@ -294,6 +295,18 @@ describe('MovieModal : reprise de lecture', () => {
         render(<MovieModal movie={makeMovie({ watched: true })} onClose={vi.fn()} />);
 
         expect(screen.getByText('Vu')).toBeInTheDocument();
+    });
+
+    test('propose d\'ajouter le film aux favoris', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('button', { name: 'Ajouter aux favoris' })).toBeInTheDocument();
+    });
+
+    test('propose de marquer le film comme vu', () => {
+        render(<MovieModal movie={makeMovie()} onClose={vi.fn()} />);
+
+        expect(screen.getByRole('button', { name: 'Marquer comme vu' })).toBeInTheDocument();
     });
 
     test('n\'affiche pas « Vu » pour un film pas encore vu', () => {

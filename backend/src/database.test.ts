@@ -1,6 +1,6 @@
-import { describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress } from './database.ts';
+import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress, isFavorite, setFavorite } from './database.ts';
 
 // API à écrire dans database.js :
 //
@@ -204,7 +204,7 @@ describe('progression', () => {
   test('enregistre la progression et la relit', () => {
     saveProgress(db, 1, { position: 4325.5, duration: 8880, watched: false });
 
-    expect(getProgress(db, 1)).toEqual({ position: 4325.5, duration: 8880, watched: false });
+    expect(getProgress(db, 1)).toEqual({ position: 4325.5, duration: 8880, watched: false, updatedAt: expect.any(String) });
   });
 
   test('watched revient en vrai booléen', () => {
@@ -217,7 +217,16 @@ describe('progression', () => {
     saveProgress(db, 1, { position: 100, duration: 8880, watched: false });
     saveProgress(db, 1, { position: 2000, duration: 8880, watched: false });
 
-    expect(getProgress(db, 1)).toEqual({ position: 2000, duration: 8880, watched: false });
+    expect(getProgress(db, 1)).toEqual({ position: 2000, duration: 8880, watched: false, updatedAt: expect.any(String) });
+  });
+
+  test('retient la date du dernier enregistrement', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-10T09:00:00.000Z'));
+    saveProgress(db, 1, { position: 100, duration: 8880, watched: false });
+    vi.useRealTimers();
+
+    expect(getProgress(db, 1)?.updatedAt).toBe('2026-12-10T09:00:00.000Z');
   });
 
   test('chaque film a sa propre progression', () => {
@@ -231,10 +240,53 @@ describe('progression', () => {
 
     saveMovie(db, { ...INCEPTION, title: 'Inception (nouveau titre)' });
 
-    expect(getProgress(db, 1)).toEqual({ position: 4325, duration: 8880, watched: false });
+    expect(getProgress(db, 1)).toEqual({ position: 4325, duration: 8880, watched: false, updatedAt: expect.any(String) });
   });
 
   test('refuse une progression pour un film qui n\'existe pas (clé étrangère)', () => {
     expect(() => saveProgress(db, 999, { position: 100, duration: 8880, watched: false })).toThrow();
+  });
+});
+
+// isFavorite(db, movieId) / setFavorite(db, movieId, favorite)
+//   Les favoris, dans une table à part (favorites) : la synchronisation ne les efface pas.
+//   Mettre deux fois en favori ne fait rien de plus ; retirer un film qui n'y est pas non plus.
+describe('favoris', () => {
+  beforeEach(() => {
+    saveMovie(db, INCEPTION);
+    saveMovie(db, TROPA);
+  });
+
+  test('un film n\'est pas en favori au départ', () => {
+    expect(isFavorite(db, 1)).toBe(false);
+  });
+
+  test('met un film en favori puis le retire', () => {
+    setFavorite(db, 1, true);
+    expect(isFavorite(db, 1)).toBe(true);
+    expect(isFavorite(db, 2)).toBe(false);
+
+    setFavorite(db, 1, false);
+    expect(isFavorite(db, 1)).toBe(false);
+  });
+
+  test('mettre deux fois en favori ou retirer un film absent ne plante pas', () => {
+    setFavorite(db, 1, true);
+    setFavorite(db, 1, true);
+    setFavorite(db, 2, false);
+
+    expect(isFavorite(db, 1)).toBe(true);
+  });
+
+  test('la synchronisation (saveMovie) n\'efface pas les favoris', () => {
+    setFavorite(db, 1, true);
+
+    saveMovie(db, { ...INCEPTION, title: 'Inception (nouveau titre)' });
+
+    expect(isFavorite(db, 1)).toBe(true);
+  });
+
+  test('refuse un favori pour un film qui n\'existe pas (clé étrangère)', () => {
+    expect(() => setFavorite(db, 999, true)).toThrow();
   });
 });

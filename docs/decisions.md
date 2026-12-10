@@ -136,3 +136,13 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 **Limites :** les films ouverts dans VLC ne sont pas suivis, car VLC lit le fichier sans passer par le site. Il n'y a qu'une seule progression par film, pas une par personne.
 
 **Ce que j'ai écarté :** garder la position dans le navigateur (localStorage). C'est plus simple, mais elle serait perdue en changeant d'appareil : je ne pourrais pas commencer un film sur mon Mac et le finir sur mon iPhone.
+
+## 15. Les favoris dans une table à part
+
+**Ce que j'ai choisi :** je peux mettre un film en favori depuis sa fiche (« Ajouter aux favoris »). Un petit cœur apparaît alors sur sa carte, et je peux n'afficher que mes favoris avec le menu « Afficher ». Le serveur les range dans une nouvelle table, `favorites`, avec une ligne par film mis en favori.
+
+**Pourquoi :** comme pour la progression, une table à part s'ajoute toute seule à une base qui existe déjà, et la synchronisation, qui réécrit les infos des films, ne peut pas effacer mes favoris. J'ai fait seulement des favoris et pas une liste « À voir » : mon dossier de films s'appelle déjà `a_voir`, une deuxième liste aurait fait doublon.
+
+**Limites :** il n'y a qu'une seule liste de favoris, pas une par personne.
+
+**Ce que j'ai écarté :** une colonne `favorite` dans la table des films. Ça marchait aussi, mais ça mélange ce qui vient de TMDB et ce que je choisis moi.

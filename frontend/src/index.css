@@ -73,6 +73,26 @@ h1 {
     gap: 1.5rem 1rem;
 }
 
+/* Ligne « Reprendre la lecture » : une seule rangée de cartes, qui défile sur le côté */
+.rangee {
+    margin-bottom: 2rem;
+}
+
+.rangee-titre {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+    color: var(--voile);
+}
+
+.rangee-films {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 9.5rem;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+}
+
 /* Carte d'un film */
 
 .card {
@@ -119,6 +139,18 @@ img.poster {
     margin: 0.125rem 0 0;
     color: var(--voile);
     font-size: 0.875rem;
+}
+
+.favori {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    padding: 0.125rem 0.45rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--loge) 85%, transparent);
+    color: var(--ecran);
+    font-size: 0.875rem;
+    line-height: 1.4;
 }
 
 .note {
@@ -323,6 +355,16 @@ img.fenetre-affiche {
     color: #000;
 }
 
+.fenetre button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.erreur-courte {
+    align-self: center;
+    color: var(--alerte);
+}
+
 /* La croix, ronde, en haut à droite */
 .fenetre .fenetre-fermer {
     position: absolute;
@@ -467,6 +509,35 @@ img.fenetre-affiche {
 
 .outils .sync {
     margin-top: 0;
+}
+
+/* Menus « Trier par » et « Afficher » */
+
+.filtres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+}
+
+.filtres label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--voile);
+}
+
+.filtres select {
+    padding: 0.45rem 0.6rem;
+    border: 1px solid #5a5a5a;
+    border-radius: 0.25rem;
+    background: var(--loge);
+    color: var(--ecran);
+    font: inherit;
+}
+
+.filtres select:focus-visible {
+    outline: 2px solid var(--lampe);
+    outline-offset: 2px;
 }
 
 .lecteur {

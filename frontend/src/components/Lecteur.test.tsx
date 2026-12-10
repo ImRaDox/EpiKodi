@@ -37,6 +37,7 @@ function makeMovie(overrides: Partial<Movie> = {}): Movie {
         playableInBrowser: true,
         hasSubtitles: false,
         watched: false,
+        favorite: false,
         progress: null,
         ...overrides,
     };
@@ -142,7 +143,7 @@ describe('Lecteur : sous-titres', () => {
 // jsdom ne lit pas de vraie vidéo : on règle nous-mêmes currentTime, duration et readyState,
 // puis on déclenche les événements (pause, timeupdate…).
 describe('Lecteur : reprise de lecture', () => {
-    const REPONSE = { watched: false, progress: { position: 4325, duration: 7200 } };
+    const REPONSE = { watched: false, progress: { position: 4325, duration: 7200, updatedAt: '2026-12-10T09:00:00.000Z' } };
 
     function fauxServeur() {
         return vi.fn(async (_url: string, _init?: RequestInit) =>

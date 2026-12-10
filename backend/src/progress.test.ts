@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { appliquerRegles, DEBUT_IGNORE, FIN_DU_FILM } from './progress.ts';
+import { appliquerRegles, DEBUT_IGNORE, FIN_DU_FILM, marquerVu } from './progress.ts';
 
 // appliquerRegles(position, duration, dejaVu)
 //   Ce qu'on retient quand le lecteur est arrivé à `position` secondes d'un film de
@@ -44,5 +44,26 @@ describe('appliquerRegles', () => {
 
     test('sans durée connue, on ne peut pas dire si le film est fini', () => {
         expect(appliquerRegles(4325, 0, false)).toEqual({ position: 4325, watched: false });
+    });
+});
+
+// marquerVu(actuel, watched)
+//   Ce qu'on retient quand on marque un film à la main (bouton de la fiche).
+//   - vu     -> watched true, la position repart à 0
+//   - non vu -> watched false, la position de reprise est gardée
+//   `actuel` vaut null quand le film n'a encore aucune progression.
+describe('marquerVu', () => {
+    test('marquer vu remet la position à 0', () => {
+        expect(marquerVu({ position: 4325, duration: DEUX_HEURES, watched: false }, true))
+            .toEqual({ position: 0, duration: DEUX_HEURES, watched: true });
+    });
+
+    test('marquer non vu garde la position de reprise', () => {
+        expect(marquerVu({ position: 4325, duration: DEUX_HEURES, watched: true }, false))
+            .toEqual({ position: 4325, duration: DEUX_HEURES, watched: false });
+    });
+
+    test('un film jamais lancé peut être marqué vu', () => {
+        expect(marquerVu(null, true)).toEqual({ position: 0, duration: 0, watched: true });
     });
 });

@@ -1,19 +1,23 @@
 import { useEffect } from 'react';
-import type { Movie } from '../types.ts';
+import type { Movie, ProgressUpdate } from '../types.ts';
 import { displayTitle, displayYear } from '../lib/movie.ts';
 import { letterboxdUrl } from '../lib/letterboxd.ts';
 import { BoutonVlc } from './BoutonVlc.tsx';
 import { Casting } from './Casting.tsx';
 import { formatDuree } from '../lib/temps.ts';
+import { BoutonVu } from './BoutonVu.tsx';
+import { BoutonFavori } from './BoutonFavori.tsx';
 
 type Props = {
     movie: Movie;
     onClose: () => void;
     onPlay?: (movie: Movie, startAt: number) => void;
+    onWatchedChange?: (movieId: number, etat: ProgressUpdate) => void;
+    onFavoriteChange?: (movieId: number, etat: Pick<Movie, 'favorite'>) => void;
     fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
-export function MovieModal({ movie, onClose, onPlay, fetchFn }: Props) {
+export function MovieModal({ movie, onClose, onPlay, onWatchedChange, onFavoriteChange, fetchFn }: Props) {
     const title = displayTitle(movie);
     const year = displayYear(movie);
 
@@ -81,6 +85,8 @@ export function MovieModal({ movie, onClose, onPlay, fetchFn }: Props) {
                         </button>
                     )}
                     <BoutonVlc movie={movie} principal={!onPlay} />
+                    <BoutonVu movie={movie} onChange={onWatchedChange} fetchFn={fetchFn} />
+                    <BoutonFavori movie={movie} onChange={onFavoriteChange} fetchFn={fetchFn} />
                     <a href={letterboxdUrl(movie)} target="_blank" rel="noopener noreferrer">
                         Voir sur Letterboxd
                     </a>
