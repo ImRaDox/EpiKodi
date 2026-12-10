@@ -4,14 +4,16 @@ import { fileURLToPath } from 'node:url';
 //   PORT       port HTTP de l'API (3000 par défaut)
 //   DB_PATH    fichier SQLite (par défaut backend/epikodi.sqlite, quel que soit
 //              le dossier depuis lequel on lance la commande)
-//   MEDIA_DIR  dossier de films à synchroniser (aucun par défaut)
+//   MEDIA_ROOT dossier EpiKodi par défaut, tant qu'aucun n'est choisi dans le site (aucun par défaut)
+//   HOST_ROOT  dans Docker, l'endroit où les disques du Mac sont montés (/hote) ; vide en dehors
 //   SITE_DIR   dossier du site construit, envoyé par le serveur (aucun par défaut : en dev, c'est Vite)
-// Une variable vide (`MEDIA_DIR=`) compte comme absente.
+// Une variable vide (`MEDIA_ROOT=`) compte comme absente.
 
 export type Config = {
     port: number;
     dbPath: string;
-    mediaDir: string | null;
+    mediaRoot: string | null;
+    hostRoot: string;
     siteDir: string | null;
 };
 
@@ -26,7 +28,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     return {
         port,
         dbPath: env.DB_PATH || DEFAULT_DB_PATH,
-        mediaDir: env.MEDIA_DIR || null,
+        mediaRoot: env.MEDIA_ROOT || null,
+        hostRoot: env.HOST_ROOT || '',
         siteDir: env.SITE_DIR || null,
     };
 }

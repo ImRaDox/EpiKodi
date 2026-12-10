@@ -9,10 +9,10 @@ Version de Node : celle de [`.nvmrc`](.nvmrc) (Node 24).
 ```bash
 cd backend
 npm install
-cp .env.example .env   # puis renseigner TMDB_TOKEN et MEDIA_DIR (ne jamais le commiter)
+cp .env.example .env   # puis renseigner TMDB_TOKEN (ne jamais le commiter)
 npm test
 npm run typecheck
-npm run sync           # synchronise MEDIA_DIR avec TMDB (ou : npm run sync -- <dossier>)
+npm run sync           # synchronise le dossier EpiKodi avec TMDB (ou : npm run sync -- <dossier>)
 npm start              # API sur http://localhost:3000
 
 cd ../frontend
@@ -21,6 +21,12 @@ npm test
 npm run lint
 npm run dev            # site sur http://localhost:5173
 ```
+
+## Le dossier EpiKodi
+
+Les films sont rangés dans un dossier `EpiKodi`, dans son sous-dossier `films/` (plus tard `series/`, `musiques/`). Ce dossier se choisit dans le site, avec le bouton « Paramètres » : on tape son chemin (par exemple `/Volumes/SSHD/EpiKodi`), puis on clique sur « Actualiser ». `MEDIA_ROOT` dans `backend/.env` sert seulement de valeur par défaut.
+
+La base retient le chemin de chaque film **à partir de ce dossier** (`films/...`). Pour déplacer le dossier, par exemple du disque externe vers le disque principal : le copier, choisir le nouveau chemin dans « Paramètres », puis « Actualiser ». Les films vus, la reprise et les favoris sont gardés. Un film qui n'est plus dans le dossier est caché, pas supprimé : il revient avec tout ce qui va avec s'il réapparaît.
 
 Pour lancer le serveur et le site ensemble, dans un seul terminal, depuis la racine du dépôt :
 
@@ -37,20 +43,19 @@ Pour utiliser EpiKodi sans installer Node : une seule image contient le site (d�
 Il faut [Docker](https://docs.docker.com/get-docker/) (sur Mac, Docker Desktop ou OrbStack, lancé avant les commandes). Ensuite, depuis la racine du dépôt :
 
 ```bash
-cp backend/.env.example backend/.env   # renseigner TMDB_TOKEN (MEDIA_DIR n'est pas utilisé ici)
-cp .env.example .env                   # renseigner FILMS_DIR : le dossier de films de cette machine
+cp backend/.env.example backend/.env   # renseigner TMDB_TOKEN
 docker compose up -d --build           # construit l'image et lance EpiKodi en arrière-plan
 ```
 
 Le site est alors sur `http://localhost:3000` (depuis un téléphone : `http://<ip-de-l-ordinateur>:3000`).
 
-- **Premier lancement :** cliquer sur « Actualiser » pour synchroniser. La base du conteneur est séparée de celle de `npm run dev`, car les films n'y ont pas le même chemin (`/films/...`).
+- **Premier lancement :** ouvrir « Paramètres », choisir le dossier EpiKodi, puis cliquer sur « Actualiser ». La base du conteneur (volume `epikodi-data`) est séparée de celle de `npm run dev`.
 - **Arrêter :** `docker compose down`. La base est gardée dans le volume `epikodi-data`.
 - **Voir ce que fait le serveur :** `docker compose logs -f`.
 - **Après une modification du code :** relancer `docker compose up -d --build`.
 - Ne pas lancer `npm run dev` en même temps : les deux utilisent le port 3000.
 
-Les films sont branchés en lecture seule (`:ro`) : le conteneur ne peut ni les modifier ni les supprimer.
+Les disques externes (`/Volumes`) et le dossier personnel sont branchés en lecture seule (`:ro`) sous `/hote` : le conteneur peut y lire les films, mais ne peut rien y modifier ni supprimer. Un disque branché après le lancement peut demander un `docker compose restart`.
 
 ## Workflow Git
 

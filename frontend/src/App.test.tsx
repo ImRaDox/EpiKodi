@@ -474,3 +474,18 @@ describe('App : favoris', () => {
         expect(screen.queryByText('Titane')).not.toBeInTheDocument();
     });
 });
+
+// <App /> : paramètres
+//   Le bouton « Paramètres » ouvre la fenêtre des paramètres (choix du dossier EpiKodi).
+describe('App : paramètres', () => {
+    test('le bouton « Paramètres » ouvre et ferme la fenêtre', async () => {
+        render(<App fetchFn={fauxFetch([])} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Paramètres' }));
+        expect(screen.getByRole('dialog', { name: 'Paramètres' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+        expect(screen.queryByRole('dialog', { name: 'Paramètres' })).not.toBeInTheDocument();
+        await screen.findByText('Aucun film dans la bibliothèque');
+    });
+});

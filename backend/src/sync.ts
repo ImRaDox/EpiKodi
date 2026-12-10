@@ -1,7 +1,8 @@
 import { scanDirectory } from './scanner.ts';
 import { parseFilename } from './parser.ts';
 import { getCast, searchMovie, type CastMember, type TmdbMovie } from './tmdb.ts';
-import { getCastByMovieId, getMovieByPath, saveCast, saveMovie } from './database.ts';
+import { getCastByMovieId, getMovieByPath, marquerPresents, saveCast, saveMovie } from './database.ts';
+import path from 'node:path';
 import type Database from 'better-sqlite3';
 
 export type SyncOptions = {
@@ -27,13 +28,15 @@ async function enregistrerCasting(
     }
 }
 
+// racine : le dossier EpiKodi. On scanne son sous-dossier films/, et chaque film est enregistré
+// avec son chemin à partir de la racine (films/…), pour pouvoir déplacer le dossier sans rien perdre.
 export async function syncLibrary(
     db: Database.Database,
-    dossier: string,
+    racine: string,
     { scanFn = scanDirectory, searchFn = searchMovie, castFn = getCast }: SyncOptions = {},
 ): Promise<SyncSummary> {
     const resume: SyncSummary = { identified: 0, unidentified: 0, skipped: 0, failed: 0 };
-    const chemins = await scanFn(dossier);
+    const chemins = (await scanFn(path.join(racine, 'films'))).map((chemin) => path.relative(racine, chemin));
 
     for (const filePath of chemins) {
         const existingMovie = getMovieByPath(db, filePath);
@@ -78,5 +81,6 @@ export async function syncLibrary(
         }
     }
 
+    marquerPresents(db, chemins);
     return resume;
 }

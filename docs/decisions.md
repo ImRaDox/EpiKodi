@@ -146,3 +146,18 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 **Limites :** il n'y a qu'une seule liste de favoris, pas une par personne.
 
 **Ce que j'ai écarté :** une colonne `favorite` dans la table des films. Ça marchait aussi, mais ça mélange ce qui vient de TMDB et ce que je choisis moi.
+
+## 16. Le dossier EpiKodi, choisi dans le site
+
+**Ce que j'ai choisi :** mes médias sont rangés dans un seul dossier `EpiKodi`, avec un sous-dossier `films/` (et plus tard `series/` et `musiques/`). Je choisis où il se trouve depuis le site, avec le bouton « Paramètres », et ce choix est enregistré dans la base. La base retient le chemin de chaque film à partir de ce dossier (`films/Titane.2021.mp4`), et plus son chemin complet sur le disque. Quand un film n'est plus dans le dossier, il est caché, pas supprimé.
+
+**Pourquoi :** avant, le dossier était écrit dans le `.env`, et chaque film était enregistré avec son chemin complet (`/Volumes/SSHD/film/a_voir/...`). Pour passer mes films du disque externe au disque de mon Mac, il aurait fallu modifier le fichier, relancer, et j'aurais perdu les films vus, les reprises et les favoris. Maintenant, je copie le dossier, je change le chemin dans le site, et tout est gardé. Cacher plutôt que supprimer, c'est pour la même raison : si je débranche le disque ou si je déplace un film, je ne perds rien.
+
+**Avec Docker :** le conteneur ne voit que les dossiers qu'on lui branche au démarrage. J'ai branché mes disques externes (`/Volumes`) et mon dossier personnel, en lecture seule, sous `/hote`. Je tape le chemin normal de mon Mac, et le serveur le cherche sous `/hote`. Le serveur enlève les `..` du chemin, pour qu'on ne puisse pas sortir de `/hote`.
+
+**Limites :** dans Docker, le conteneur peut lire tout mon dossier personnel et mes disques (sans pouvoir rien y modifier). C'est acceptable chez moi, mais pas sur un serveur partagé. Et un disque branché après le lancement de Docker peut demander de relancer le conteneur.
+
+**Ce que j'ai écarté :**
+- garder le dossier dans le `.env` : plus simple, mais il faut modifier un fichier et relancer à chaque changement ;
+- un explorateur de dossiers dans le site : plus agréable, mais plus long à faire, et taper le chemin suffit ;
+- supprimer les films qui ne sont plus dans le dossier : un disque débranché au mauvais moment aurait effacé toute ma bibliothèque.

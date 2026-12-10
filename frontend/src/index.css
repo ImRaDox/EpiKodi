@@ -511,6 +511,53 @@ img.fenetre-affiche {
     margin-top: 0;
 }
 
+.bouton-parametres {
+    padding: 0.5rem 1rem;
+    border: 1px solid #5a5a5a;
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--ecran);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.bouton-parametres:hover {
+    border-color: var(--ecran);
+    background: var(--ecran);
+    color: #000;
+}
+
+/* Fenêtre « Paramètres » */
+
+.fenetre-parametres h2 {
+    margin: 0 0 1.25rem;
+}
+
+.fenetre-parametres form {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.fenetre-parametres label {
+    font-weight: 600;
+}
+
+.fenetre-parametres .recherche {
+    max-width: none;
+    margin: 0.25rem 0;
+}
+
+.parametres-aide,
+.parametres-etat {
+    color: var(--voile);
+}
+
+.fenetre-parametres .fenetre-actions {
+    margin-top: 0.75rem;
+}
+
 /* Menus « Trier par » et « Afficher » */
 
 .filtres {
@@ -659,4 +706,8 @@ img.fenetre-affiche {
 .vu {
     margin: 0.125rem 0 0;
     font-size: 0.8125rem;
+}
+
+.parametres-etat.status-erreur {
+    color: var(--alerte);
 }

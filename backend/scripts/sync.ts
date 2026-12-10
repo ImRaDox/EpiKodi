@@ -1,19 +1,19 @@
 import { loadConfig } from '../src/config.ts';
-import { createDatabase } from '../src/database.ts';
+import { createDatabase, getSetting } from '../src/database.ts';
 import { syncLibrary } from '../src/sync.ts';
 
 const config = loadConfig();
-const folderPath = process.argv[2] ?? config.mediaDir;
+const db = createDatabase(config.dbPath);
+const racine = process.argv[2] ?? getSetting(db, 'mediaRoot') ?? config.mediaRoot;
 
-if (!folderPath) {
-    console.error('Usage : npm run sync -- <dossier>  (ou renseigner MEDIA_DIR dans backend/.env)');
+if (!racine) {
+    console.error('Usage : npm run sync -- <dossier EpiKodi>  (ou le choisir dans les Paramètres du site)');
+    db.close();
     process.exit(1);
 }
 
-const db = createDatabase(config.dbPath);
-
 try {
-    const resume = await syncLibrary(db, folderPath);
+    const resume = await syncLibrary(db, racine);
     console.log(resume);
 } catch (err) {
     console.error('Erreur pendant la synchronisation :', err instanceof Error ? err.message : err);

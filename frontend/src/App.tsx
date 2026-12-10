@@ -9,6 +9,7 @@ import { matchesSearch } from './lib/search.ts';
 import { Lecteur } from './components/Lecteur.tsx';
 import { RangeeReprendre } from './components/RangeeReprendre.tsx';
 import { Filtres } from './components/Filtres.tsx';
+import { Parametres } from './components/Parametres.tsx';
 import { filtrer, trier, type Filtre, type Tri } from './lib/tri.ts';
 
 type State =
@@ -29,6 +30,7 @@ export default function App({ fetchFn = fetch }: Props) {
     const [search, setSearch] = useState('');
     const [tri, setTri] = useState<Tri>('ajout');
     const [filtre, setFiltre] = useState<Filtre>('tous');
+    const [parametresOuverts, setParametresOuverts] = useState(false);
 
     useEffect(() => {
         async function load() {
@@ -74,6 +76,9 @@ export default function App({ fetchFn = fetch }: Props) {
                     <Filtres tri={tri} onTriChange={setTri} filtre={filtre} onFiltreChange={setFiltre} />
                 )}
                 <SyncButton fetchFn={fetchFn} onSynced={() => setVersion((v) => v + 1)} />
+                <button type="button" className="bouton-parametres" onClick={() => setParametresOuverts(true)}>
+                    Paramètres
+                </button>
             </div>
             {state.status === 'loading' && <p className="status">Chargement…</p>}
             {state.status === 'error' && (
@@ -110,6 +115,7 @@ export default function App({ fetchFn = fetch }: Props) {
                     fetchFn={fetchFn}
                 />
             )}
+            {parametresOuverts && <Parametres onClose={() => setParametresOuverts(false)} fetchFn={fetchFn} />}
             <TmdbAttribution />
         </>
     );

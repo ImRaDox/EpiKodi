@@ -38,8 +38,14 @@ export function createDatabase(chemin: string = ':memory:'): Database.Database {
         overview TEXT,
         posterUrl TEXT,
         releaseDate TEXT,
-        rating REAL
+        rating REAL,
+        present INTEGER NOT NULL DEFAULT 1
     )`);
+    // Une base créée avant la colonne `present` la reçoit ici.
+    const colonnes = db.prepare('PRAGMA table_info(movies)').all() as { name: string }[];
+    if (!colonnes.some((colonne) => colonne.name === 'present')) {
+        db.exec('ALTER TABLE movies ADD COLUMN present INTEGER NOT NULL DEFAULT 1');
+    }
 
     // Le casting : une ligne par acteur et par film (relation « un film, plusieurs acteurs »).
     // movieId pointe vers movies.id (clé étrangère) ; si un film est supprimé, son casting aussi.
@@ -68,6 +74,12 @@ export function createDatabase(chemin: string = ':memory:'): Database.Database {
 
     // Les favoris : une ligne par film mis en favori. Une table à part, comme la progression,
     // pour que la synchronisation ne puisse pas les effacer.
+    // Les réglages choisis dans le site (le dossier EpiKodi), sous forme clé / valeur.
+    db.exec(`CREATE TABLE IF NOT EXISTS settings (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    )`);
+
     db.exec(`CREATE TABLE IF NOT EXISTS favorites (
         movieId INTEGER PRIMARY KEY REFERENCES movies(id) ON DELETE CASCADE,
         addedAt TEXT NOT NULL
@@ -97,22 +109,49 @@ export function saveMovie(db: Database.Database, film: NewMovie): void {
             overview = excluded.overview,
             posterUrl = excluded.posterUrl,
             releaseDate = excluded.releaseDate,
-            rating = excluded.rating
+            rating = excluded.rating,
+            present = 1
     `).run(donnees);
 }
 
+const COLONNES = 'id, filePath, parsedTitle, parsedYear, tmdbId, title, overview, posterUrl, releaseDate, rating';
+
 export function getMovieByPath(db: Database.Database, filePath: string): Movie | null {
-    const film = db.prepare('SELECT * FROM movies WHERE filePath = ?').get(filePath) as Movie | undefined;
+    const film = db.prepare(`SELECT ${COLONNES} FROM movies WHERE filePath = ?`).get(filePath) as Movie | undefined;
     return film ?? null;
 }
 
 export function getMovieById(db: Database.Database, id: number): Movie | null {
-    const film = db.prepare('SELECT * FROM movies WHERE id = ?').get(id) as Movie | undefined;
+    const film = db.prepare(`SELECT ${COLONNES} FROM movies WHERE id = ?`).get(id) as Movie | undefined;
     return film ?? null;
 }
 
+// Seulement les films présents dans le dossier : ceux qui n'y sont plus sont cachés, pas supprimés.
 export function listMovies(db: Database.Database): Movie[] {
-    return db.prepare('SELECT * FROM movies ORDER BY id').all() as Movie[];
+    return db.prepare(`SELECT ${COLONNES} FROM movies WHERE present = 1 ORDER BY id`).all() as Movie[];
+}
+
+// Après un scan : les films trouvés sont présents, tous les autres sont cachés.
+// Leur progression, leur statut « vu » et leurs favoris restent en base : s'ils reviennent, tout revient.
+export function marquerPresents(db: Database.Database, chemins: string[]): void {
+    const toutCacher = db.prepare('UPDATE movies SET present = 0');
+    const montrer = db.prepare('UPDATE movies SET present = 1 WHERE filePath = ?');
+    db.transaction(() => {
+        toutCacher.run();
+        for (const chemin of chemins) {
+            montrer.run(chemin);
+        }
+    })();
+}
+
+export function getSetting(db: Database.Database, key: string): string | null {
+    const ligne = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+    return ligne?.value ?? null;
+}
+
+export function saveSetting(db: Database.Database, key: string, value: string): void {
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
+        .run(key, value);
 }
 
 export function saveCast(db: Database.Database, movieId: number, acteurs: CastMember[]): void {

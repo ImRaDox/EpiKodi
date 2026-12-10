@@ -4,10 +4,12 @@ import { syncLibrary } from './sync.ts';
 import type { CastMember, TmdbMovie } from './tmdb.ts';
 import type Database from 'better-sqlite3';
 
-// syncLibrary(db, dossier, { scanFn, searchFn })
+// syncLibrary(db, racine, { scanFn, searchFn })
 //   Relie les quatre briques : scanner -> parser -> TMDB -> base.
+//   `racine` est le dossier EpiKodi : on scanne son sous-dossier films/, et chaque film est
+//   enregistré avec son chemin à partir de la racine (films/Inception.2010.mkv).
 //
-//   Pour chaque vidéo trouvée par scanFn(dossier) :
+//   Pour chaque vidéo trouvée par scanFn(racine/films) :
 //     - déjà en base (même chemin)      -> on ne fait rien (cache), compté dans `skipped`
 //     - nouveau, TMDB le trouve         -> enregistré avec ses infos TMDB, compté dans `identified`
 //     - nouveau, TMDB ne trouve rien    -> enregistré avec seulement ce que le parser a deviné,
@@ -19,9 +21,11 @@ import type Database from 'better-sqlite3';
 //
 // Les tests n'utilisent ni le vrai disque ni le vrai TMDB : scanFn et searchFn sont des faux.
 
-const INCEPTION = '/films/Inception.2010.1080p.mkv';
-const TROPA = '/films/Tropa.de.Elite.2007.mkv';
-const INTROUVABLE = '/films/Truc.Introuvable.mkv';
+// Le dossier EpiKodi des tests. Les films sont enregistrés avec leur chemin à partir de lui.
+const RACINE = '/Volumes/SSHD/EpiKodi';
+const INCEPTION = 'films/Inception.2010.1080p.mkv';
+const TROPA = 'films/Tropa.de.Elite.2007.mkv';
+const INTROUVABLE = 'films/Truc.Introuvable.mkv';
 
 // Ce que renvoie searchMovie pour un film trouvé.
 const INCEPTION_TMDB: TmdbMovie = {
@@ -42,9 +46,9 @@ const TROPA_TMDB: TmdbMovie = {
   rating: 7.9,
 };
 
-// Faux scanner : renvoie toujours la même liste de chemins.
+// Faux scanner : renvoie toujours ces films, avec leur chemin complet (comme le vrai scanner).
 function fauxScan(chemins: string[]) {
-  return vi.fn(async () => chemins);
+  return vi.fn(async (_dossier: string) => chemins.map((chemin) => `${RACINE}/${chemin}`));
 }
 
 // Faux TMDB : répond selon le titre demandé, null pour les titres inconnus.
@@ -74,7 +78,7 @@ describe('syncLibrary : nouveaux films', () => {
   test('enregistre un film trouvé par TMDB avec ses informations', async () => {
     const searchFn = fauxSearch();
 
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn });
 
     expect(getMovieByPath(db, INCEPTION)).toMatchObject({
       filePath: INCEPTION,
@@ -92,7 +96,7 @@ describe('syncLibrary : nouveaux films', () => {
   test('interroge TMDB avec le titre et l\'année déduits du nom de fichier', async () => {
     const searchFn = fauxSearch();
 
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn });
 
     expect(searchFn).toHaveBeenCalledWith('Inception', 2010);
   });
@@ -100,7 +104,7 @@ describe('syncLibrary : nouveaux films', () => {
   test('enregistre un film que TMDB ne trouve pas, sans infos TMDB', async () => {
     const searchFn = fauxSearch();
 
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INTROUVABLE]), searchFn });
 
     expect(getMovieByPath(db, INTROUVABLE)).toMatchObject({
       filePath: INTROUVABLE,
@@ -115,7 +119,7 @@ describe('syncLibrary : nouveaux films', () => {
   test('traite plusieurs films d\'un coup', async () => {
     const searchFn = fauxSearch();
 
-    await syncLibrary(db, '/films', {
+    await syncLibrary(db, RACINE, {
       scanFn: fauxScan([INCEPTION, TROPA, INTROUVABLE]),
       searchFn,
     });
@@ -127,10 +131,10 @@ describe('syncLibrary : nouveaux films', () => {
 describe('syncLibrary : cache', () => {
   test('ne réinterroge pas TMDB pour un film déjà en base', async () => {
     const scanFn = fauxScan([INCEPTION]);
-    await syncLibrary(db, '/films', { scanFn, searchFn: fauxSearch() });
+    await syncLibrary(db, RACINE, { scanFn, searchFn: fauxSearch() });
 
     const deuxiemeSearch = fauxSearch();
-    await syncLibrary(db, '/films', { scanFn, searchFn: deuxiemeSearch });
+    await syncLibrary(db, RACINE, { scanFn, searchFn: deuxiemeSearch });
 
     expect(deuxiemeSearch).not.toHaveBeenCalled();
     expect(listMovies(db)).toHaveLength(1);
@@ -138,19 +142,19 @@ describe('syncLibrary : cache', () => {
 
   test('ne réinterroge pas non plus TMDB pour un film déjà tenté sans succès', async () => {
     const scanFn = fauxScan([INTROUVABLE]);
-    await syncLibrary(db, '/films', { scanFn, searchFn: fauxSearch() });
+    await syncLibrary(db, RACINE, { scanFn, searchFn: fauxSearch() });
 
     const deuxiemeSearch = fauxSearch();
-    await syncLibrary(db, '/films', { scanFn, searchFn: deuxiemeSearch });
+    await syncLibrary(db, RACINE, { scanFn, searchFn: deuxiemeSearch });
 
     expect(deuxiemeSearch).not.toHaveBeenCalled();
   });
 
   test('un nouveau film ajouté plus tard est traité, pas les anciens', async () => {
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch() });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch() });
 
     const searchFn = fauxSearch();
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION, TROPA]), searchFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION, TROPA]), searchFn });
 
     expect(searchFn).toHaveBeenCalledTimes(1);
     expect(searchFn).toHaveBeenCalledWith('Tropa de Elite', 2007);
@@ -160,9 +164,9 @@ describe('syncLibrary : cache', () => {
 
 describe('syncLibrary : résumé renvoyé', () => {
   test('compte les films identifiés, non identifiés et déjà connus', async () => {
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch() });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch() });
 
-    const resume = await syncLibrary(db, '/films', {
+    const resume = await syncLibrary(db, RACINE, {
       scanFn: fauxScan([INCEPTION, TROPA, INTROUVABLE]),
       searchFn: fauxSearch(),
     });
@@ -178,7 +182,7 @@ describe('syncLibrary : erreurs', () => {
       return INCEPTION_TMDB;
     });
 
-    const resume = await syncLibrary(db, '/films', {
+    const resume = await syncLibrary(db, RACINE, {
       scanFn: fauxScan([TROPA, INCEPTION]),
       searchFn,
     });
@@ -192,7 +196,7 @@ describe('syncLibrary : erreurs', () => {
       throw new Error('réseau coupé');
     });
 
-    await syncLibrary(db, '/films', { scanFn: fauxScan([TROPA]), searchFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([TROPA]), searchFn });
 
     expect(getMovieByPath(db, TROPA)).toBeNull();
   });
@@ -205,6 +209,61 @@ describe('syncLibrary : erreurs', () => {
     await expect(
       syncLibrary(db, '/nimporte/quoi', { scanFn, searchFn: fauxSearch() })
     ).rejects.toThrow('dossier introuvable');
+  });
+});
+
+// Le dossier EpiKodi
+//   - le scan se fait dans racine/films
+//   - les films sont enregistrés avec leur chemin à partir de la racine (films/…)
+//   - un film qui n'est plus dans le dossier est caché (pas supprimé) ; il revient s'il réapparaît
+describe('syncLibrary : dossier EpiKodi', () => {
+  test('scanne le sous-dossier films de la racine', async () => {
+    const scanFn = fauxScan([INCEPTION]);
+
+    await syncLibrary(db, RACINE, { scanFn, searchFn: fauxSearch(), castFn: async () => [] });
+
+    expect(scanFn).toHaveBeenCalledWith(`${RACINE}/films`);
+  });
+
+  test('enregistre le chemin à partir de la racine, pas le chemin complet', async () => {
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: async () => [] });
+
+    expect(listMovies(db).map((film) => film.filePath)).toEqual(['films/Inception.2010.1080p.mkv']);
+  });
+
+  test('le même dossier déplacé ailleurs garde les mêmes films', async () => {
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: async () => [] });
+    const ailleurs = vi.fn(async (_dossier: string) => [`/Users/florian/EpiKodi/${INCEPTION}`]);
+    const searchFn = fauxSearch();
+
+    const resume = await syncLibrary(db, '/Users/florian/EpiKodi', { scanFn: ailleurs, searchFn, castFn: async () => [] });
+
+    expect(resume.skipped).toBe(1);
+    expect(searchFn).not.toHaveBeenCalled();
+    expect(listMovies(db)).toHaveLength(1);
+  });
+
+  test('un film qui n\'est plus dans le dossier est caché, et revient s\'il réapparaît', async () => {
+    const options = { searchFn: fauxSearch(), castFn: async () => [] };
+    await syncLibrary(db, RACINE, { ...options, scanFn: fauxScan([INCEPTION, TROPA]) });
+
+    await syncLibrary(db, RACINE, { ...options, scanFn: fauxScan([INCEPTION]) });
+    expect(listMovies(db).map((film) => film.filePath)).toEqual([INCEPTION]);
+
+    await syncLibrary(db, RACINE, { ...options, scanFn: fauxScan([INCEPTION, TROPA]) });
+    expect(listMovies(db)).toHaveLength(2);
+  });
+
+  test('si le scan échoue (disque débranché), aucun film n\'est caché', async () => {
+    const options = { searchFn: fauxSearch(), castFn: async () => [] };
+    await syncLibrary(db, RACINE, { ...options, scanFn: fauxScan([INCEPTION]) });
+    const debranche = vi.fn(async (_dossier: string): Promise<string[]> => {
+      throw new Error('dossier introuvable');
+    });
+
+    await expect(syncLibrary(db, RACINE, { ...options, scanFn: debranche })).rejects.toThrow();
+
+    expect(listMovies(db)).toHaveLength(1);
   });
 });
 
@@ -236,7 +295,7 @@ describe('syncLibrary : casting', () => {
   test('enregistre le casting d\'un nouveau film identifié', async () => {
     const castFn = fauxCast();
 
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
 
     expect(castFn).toHaveBeenCalledWith(27205);
     expect(getCastByMovieId(db, idDe(INCEPTION))).toEqual(ACTEURS);
@@ -245,7 +304,7 @@ describe('syncLibrary : casting', () => {
   test('ne cherche pas de casting pour un film non identifié', async () => {
     const castFn = fauxCast();
 
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn });
 
     expect(castFn).not.toHaveBeenCalled();
   });
@@ -255,7 +314,7 @@ describe('syncLibrary : casting', () => {
       throw new Error('réseau coupé');
     });
 
-    const resume = await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
+    const resume = await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
 
     expect(getMovieByPath(db, INCEPTION)).toMatchObject({ tmdbId: 27205 });
     expect(getCastByMovieId(db, idDe(INCEPTION))).toEqual([]);
@@ -266,11 +325,11 @@ describe('syncLibrary : casting', () => {
     const plante = vi.fn(async (_tmdbId: number): Promise<CastMember[]> => {
       throw new Error('réseau coupé');
     });
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: plante });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: plante });
 
     const searchFn = fauxSearch();
     const castFn = fauxCast();
-    const resume = await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn, castFn });
+    const resume = await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn, castFn });
 
     expect(searchFn).not.toHaveBeenCalled();
     expect(castFn).toHaveBeenCalledWith(27205);
@@ -279,19 +338,19 @@ describe('syncLibrary : casting', () => {
   });
 
   test('ne redemande pas le casting d\'un film qui l\'a déjà', async () => {
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: fauxCast() });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn: fauxCast() });
 
     const castFn = fauxCast();
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INCEPTION]), searchFn: fauxSearch(), castFn });
 
     expect(castFn).not.toHaveBeenCalled();
   });
 
   test('ne cherche pas de casting pour un film déjà connu mais non identifié', async () => {
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn: fauxCast() });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn: fauxCast() });
 
     const castFn = fauxCast();
-    await syncLibrary(db, '/films', { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn });
+    await syncLibrary(db, RACINE, { scanFn: fauxScan([INTROUVABLE]), searchFn: fauxSearch(), castFn });
 
     expect(castFn).not.toHaveBeenCalled();
   });

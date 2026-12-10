@@ -1,6 +1,10 @@
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress, isFavorite, setFavorite } from './database.ts';
+import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress, isFavorite, setFavorite, marquerPresents, getSetting, saveSetting } from './database.ts';
+import Sqlite from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // API à écrire dans database.js :
 //
@@ -288,5 +292,78 @@ describe('favoris', () => {
 
   test('refuse un favori pour un film qui n\'existe pas (clé étrangère)', () => {
     expect(() => setFavorite(db, 999, true)).toThrow();
+  });
+});
+
+// marquerPresents(db, chemins)
+//   Après un scan : les films de `chemins` sont présents, les autres sont cachés.
+//   listMovies ne renvoie que les films présents. Un film caché n'est pas supprimé :
+//   sa progression et ses favoris restent, et il réapparaît s'il revient dans le dossier.
+describe('films présents et cachés', () => {
+  beforeEach(() => {
+    saveMovie(db, INCEPTION);
+    saveMovie(db, TROPA);
+  });
+
+  test('un film absent du scan est caché de la liste', () => {
+    marquerPresents(db, [INCEPTION.filePath]);
+
+    expect(listMovies(db).map((film) => film.filePath)).toEqual([INCEPTION.filePath]);
+  });
+
+  test('un film caché garde sa progression et ses favoris, et revient avec eux', () => {
+    saveProgress(db, 2, { position: 1800, duration: 7200, watched: true });
+    setFavorite(db, 2, true);
+    marquerPresents(db, [INCEPTION.filePath]);
+
+    marquerPresents(db, [INCEPTION.filePath, TROPA.filePath]);
+
+    expect(listMovies(db)).toHaveLength(2);
+    expect(getProgress(db, 2)?.watched).toBe(true);
+    expect(isFavorite(db, 2)).toBe(true);
+  });
+
+  test('enregistrer à nouveau un film caché le rend présent', () => {
+    marquerPresents(db, []);
+
+    saveMovie(db, TROPA);
+
+    expect(listMovies(db).map((film) => film.filePath)).toEqual([TROPA.filePath]);
+  });
+
+  test('les films envoyés ne contiennent pas la colonne present', () => {
+    expect(listMovies(db)[0]).not.toHaveProperty('present');
+    expect(getMovieById(db, 1)).not.toHaveProperty('present');
+  });
+
+  test('une base créée avant la colonne present la reçoit à l\'ouverture', () => {
+    const dossier = mkdtempSync(join(tmpdir(), 'epikodi-base-'));
+    const chemin = join(dossier, 'ancienne.sqlite');
+    const ancienne = new Sqlite(chemin);
+    ancienne.exec(`CREATE TABLE movies (id INTEGER PRIMARY KEY, filePath TEXT NOT NULL UNIQUE, parsedTitle TEXT,
+      parsedYear INTEGER, tmdbId INTEGER, title TEXT, overview TEXT, posterUrl TEXT, releaseDate TEXT, rating REAL)`);
+    ancienne.exec(`INSERT INTO movies (filePath, parsedTitle) VALUES ('/films/Vieux.mkv', 'Vieux')`);
+    ancienne.close();
+
+    const base = createDatabase(chemin);
+
+    expect(listMovies(base).map((film) => film.parsedTitle)).toEqual(['Vieux']);
+    base.close();
+    rmSync(dossier, { recursive: true, force: true });
+  });
+});
+
+// getSetting(db, cle) / saveSetting(db, cle, valeur)
+//   Les réglages choisis dans le site (pour l'instant : mediaRoot, le dossier EpiKodi).
+describe('réglages', () => {
+  test('renvoie null pour un réglage jamais enregistré', () => {
+    expect(getSetting(db, 'mediaRoot')).toBeNull();
+  });
+
+  test('enregistre un réglage, puis le remplace', () => {
+    saveSetting(db, 'mediaRoot', '/Volumes/SSHD/EpiKodi');
+    saveSetting(db, 'mediaRoot', '/Users/florian/EpiKodi');
+
+    expect(getSetting(db, 'mediaRoot')).toBe('/Users/florian/EpiKodi');
   });
 });

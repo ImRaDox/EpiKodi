@@ -6,10 +6,13 @@ services:
       - "3000:3000"
     env_file: backend/.env
     environment:
-      MEDIA_DIR: /films
       DB_PATH: /data/epikodi.sqlite
+      # Les disques du Mac sont branchés sous /hote, en lecture seule. Le dossier EpiKodi
+      # se choisit dans les Paramètres du site, avec son chemin normal du Mac.
+      HOST_ROOT: /hote
     volumes:
-      - ${FILMS_DIR}:/films:ro
+      - /Volumes:/hote/Volumes:ro
+      - ${HOME}:/hote${HOME}:ro
       - epikodi-data:/data
 
 volumes:
