@@ -144,6 +144,19 @@ export function marquerPresents(db: Database.Database, chemins: string[]): void 
     })();
 }
 
+// Le nombre de films affichés (présents dans le dossier) et cachés (qui n'y sont plus).
+export function compterFilms(db: Database.Database): { presents: number; caches: number } {
+    const ligne = db.prepare('SELECT SUM(present = 1) AS presents, SUM(present = 0) AS caches FROM movies').get() as
+        { presents: number | null; caches: number | null };
+    return { presents: ligne.presents ?? 0, caches: ligne.caches ?? 0 };
+}
+
+// Supprime pour de bon les films cachés. Leur casting, leur progression et leurs favoris
+// partent avec eux (ON DELETE CASCADE). Renvoie le nombre de films supprimés.
+export function supprimerFilmsCaches(db: Database.Database): number {
+    return db.prepare('DELETE FROM movies WHERE present = 0').run().changes;
+}
+
 export function getSetting(db: Database.Database, key: string): string | null {
     const ligne = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
     return ligne?.value ?? null;

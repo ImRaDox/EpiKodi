@@ -1,19 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Bibliotheque } from './Bibliotheque.tsx';
+import { SynchroAuto } from './SynchroAuto.tsx';
 
 type Reglages = {
     mediaRoot: string | null;
     found: boolean;
+    syncInterval: number;
 };
 
 type Message = { type: 'ok' | 'erreur'; texte: string };
 
 type Props = {
     onClose: () => void;
+    // appelé après « Actualiser », pour recharger la bibliothèque
+    onSynced?: () => void;
     // pour les tests
     fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;
 };
 
-export function Parametres({ onClose, fetchFn = fetch }: Props) {
+export function Parametres({ onClose, onSynced, fetchFn = fetch }: Props) {
     const [reglages, setReglages] = useState<Reglages | null>(null);
     const [saisie, setSaisie] = useState('');
     const [message, setMessage] = useState<Message | null>(null);
@@ -70,7 +75,7 @@ export function Parametres({ onClose, fetchFn = fetch }: Props) {
                 return;
             }
             setReglages(data as Reglages);
-            setMessage({ type: 'ok', texte: 'Enregistré. Clique sur « Actualiser » pour charger les films de ce dossier.' });
+            setMessage({ type: 'ok', texte: 'Enregistré. Clique sur « Actualiser » ci-dessous pour charger les films de ce dossier.' });
         } catch {
             setMessage({ type: 'erreur', texte: 'Impossible de joindre le serveur' });
         } finally {
@@ -95,7 +100,7 @@ export function Parametres({ onClose, fetchFn = fetch }: Props) {
                     <h2 id="titre-parametres">Paramètres</h2>
                     <form onSubmit={enregistrer}>
                         <label htmlFor="dossier-epikodi">Dossier EpiKodi</label>
-                        <p className="parametres-aide">Le dossier qui contient le sous-dossier « films ».</p>
+                        <p className="parametres-aide">Le dossier qui contient le sous-dossier «&nbsp;films&nbsp;».</p>
                         <input
                             id="dossier-epikodi"
                             type="text"
@@ -115,6 +120,8 @@ export function Parametres({ onClose, fetchFn = fetch }: Props) {
                     </form>
                     {message?.type === 'ok' && <p role="status">{message.texte}</p>}
                     {message?.type === 'erreur' && <p role="alert" className="status-erreur">{message.texte}</p>}
+                    <Bibliotheque onSynced={onSynced} fetchFn={fetchFn} />
+                    {reglages && <SynchroAuto valeur={reglages.syncInterval ?? 0} fetchFn={fetchFn} />}
                 </div>
             </div>
         </div>

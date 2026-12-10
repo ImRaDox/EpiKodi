@@ -161,3 +161,13 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 - garder le dossier dans le `.env` : plus simple, mais il faut modifier un fichier et relancer à chaque changement ;
 - un explorateur de dossiers dans le site : plus agréable, mais plus long à faire, et taper le chemin suffit ;
 - supprimer les films qui ne sont plus dans le dossier : un disque débranché au mauvais moment aurait effacé toute ma bibliothèque.
+
+## 17. La synchronisation automatique et le ménage dans les Paramètres
+
+**Ce que j'ai choisi :** le bouton « Actualiser » est passé dans la fenêtre « Paramètres », avec le nombre de films, la date de la dernière synchronisation, et un menu pour synchroniser tout seul (jamais, toutes les heures, toutes les 6 heures ou une fois par jour). Quand des films ne sont plus dans le dossier, je peux aussi les supprimer pour de bon, après une confirmation.
+
+**Pourquoi :** comme dans Kodi, je ne veux plus penser à cliquer sur « Actualiser » quand j'ajoute un film. Le serveur regarde toutes les minutes si la dernière synchronisation est plus vieille que l'intervalle choisi, et la date de la dernière est gardée dans la base : ça marche même après un redémarrage, et changer le réglage marche tout de suite. Le bouton et la synchro automatique utilisent la même fonction, pour qu'il n'y en ait jamais deux en même temps. La barre du haut ne garde que ce qui sert tous les jours : chercher, trier, filtrer.
+
+**Limites :** après une synchronisation automatique, les nouveaux films n'apparaissent qu'en rechargeant la page. Et la suppression efface aussi la progression et les favoris de ces films : c'est pour ça qu'elle demande une confirmation.
+
+**Ce que j'ai écarté :** surveiller le dossier pour réagir dès qu'un fichier arrive (`fs.watch`). C'est plus réactif, mais ça marche mal sur un disque externe ou dans Docker, et une vérification régulière suffit pour des films.

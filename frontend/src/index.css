@@ -450,7 +450,6 @@ img.fenetre-affiche {
     align-items: center;
     gap: 1rem;
     min-height: 2.5rem;
-    margin-top: 1.5rem;
 }
 
 .sync button {
@@ -533,9 +532,9 @@ img.fenetre-affiche {
     margin: 0;
 }
 
-.outils .sync {
-    margin-top: 0;
-    margin-left: auto; /* Actualiser et Paramètres à droite : « gérer » est séparé de « chercher » */
+/* Paramètres à droite : « gérer » est séparé de « chercher » */
+.bouton-parametres {
+    margin-left: auto;
 }
 
 .bouton-parametres {
@@ -586,6 +585,53 @@ img.fenetre-affiche {
     margin-top: 0.75rem;
 }
 
+/* Les parties de la fenêtre : Bibliothèque, Synchronisation automatique */
+.parametres-section {
+    display: grid;
+    gap: 0.625rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #262626;
+}
+
+.parametres-section h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.parametres-caches {
+    display: grid;
+    justify-items: start;
+    gap: 0.625rem;
+}
+
+.parametres-choix {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;    font-weight: 400;
+}
+
+.parametres-choix select {
+    height: 2.5rem;
+    padding: 0 0.5rem 0 0.875rem;
+    border: 1px solid var(--bordure);
+    border-radius: 0.25rem;
+    background: transparent;
+    color: var(--ecran);
+    font: inherit;
+}
+
+.fenetre .bouton-danger {
+    border-color: var(--alerte);
+    color: var(--alerte);
+}
+
+.fenetre .bouton-danger:hover {
+    border-color: var(--alerte);
+    background: var(--alerte);
+    color: #000;
+}
+
 /* Menus « Trier par » et « Afficher » */
 
 .filtres {
@@ -630,7 +676,7 @@ img.fenetre-affiche {
         font-size: 1rem;
     }
 
-    .outils .sync {
+    .bouton-parametres {
         margin-left: 0;
     }
 }

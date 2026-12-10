@@ -175,7 +175,7 @@ describe('App : attribution TMDB', () => {
     });
 });
 
-// <App /> affiche le bouton « Actualiser » (SyncButton). Après une synchronisation réussie,
+// <App /> : le bouton « Actualiser » est dans les Paramètres. Après une synchronisation réussie,
 // la liste des films est rechargée (nouvel appel à GET /api/movies) et les nouveaux films apparaissent.
 
 describe('App : synchronisation', () => {
@@ -197,7 +197,10 @@ describe('App : synchronisation', () => {
         render(<App fetchFn={fetchFn} />);
         await screen.findByText('Inception');
 
+        fireEvent.click(screen.getByRole('button', { name: 'Paramètres' }));
         fireEvent.click(screen.getByRole('button', { name: 'Actualiser' }));
+        await waitFor(() => expect(fetchFn).toHaveBeenCalledWith('/api/sync', { method: 'POST' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Fermer' }));
 
         expect(await screen.findByText('Tropa de Elite')).toBeInTheDocument();
         expect(fetchFn).toHaveBeenCalledWith('/api/sync', { method: 'POST' });

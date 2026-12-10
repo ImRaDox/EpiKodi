@@ -1,6 +1,6 @@
 import { vi, describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress, isFavorite, setFavorite, marquerPresents, getSetting, saveSetting } from './database.ts';
+import { createDatabase, saveMovie, getMovieByPath, listMovies, getMovieById, saveCast, getCastByMovieId, getProgress, saveProgress, isFavorite, setFavorite, marquerPresents, getSetting, saveSetting, compterFilms, supprimerFilmsCaches } from './database.ts';
 import Sqlite from 'better-sqlite3';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -365,5 +365,46 @@ describe('réglages', () => {
     saveSetting(db, 'mediaRoot', '/Users/florian/EpiKodi');
 
     expect(getSetting(db, 'mediaRoot')).toBe('/Users/florian/EpiKodi');
+  });
+});
+
+// compterFilms(db)          -> { presents, caches }
+// supprimerFilmsCaches(db)  -> supprime pour de bon les films cachés (et leur progression, leurs
+//                              favoris, leur casting), renvoie combien ont été supprimés
+describe('compter et nettoyer les films cachés', () => {
+  test('une base vide : zéro partout', () => {
+    expect(compterFilms(db)).toEqual({ presents: 0, caches: 0 });
+  });
+
+  test('compte les films présents et cachés', () => {
+    saveMovie(db, INCEPTION);
+    saveMovie(db, TROPA);
+    marquerPresents(db, [INCEPTION.filePath]);
+
+    expect(compterFilms(db)).toEqual({ presents: 1, caches: 1 });
+  });
+
+  test('supprime seulement les films cachés, avec tout ce qui leur appartient', () => {
+    saveMovie(db, INCEPTION);
+    saveMovie(db, TROPA);
+    saveProgress(db, 2, { position: 1800, duration: 7200, watched: true });
+    setFavorite(db, 2, true);
+    saveCast(db, 2, [{ name: 'Wagner Moura', character: 'Nascimento', photoUrl: null }]);
+    marquerPresents(db, [INCEPTION.filePath]);
+
+    expect(supprimerFilmsCaches(db)).toBe(1);
+
+    expect(listMovies(db).map((film) => film.filePath)).toEqual([INCEPTION.filePath]);
+    expect(getMovieById(db, 2)).toBeNull();
+    expect(getProgress(db, 2)).toBeNull();
+    expect(isFavorite(db, 2)).toBe(false);
+    expect(getCastByMovieId(db, 2)).toEqual([]);
+  });
+
+  test('ne fait rien quand aucun film n\'est caché', () => {
+    saveMovie(db, INCEPTION);
+
+    expect(supprimerFilmsCaches(db)).toBe(0);
+    expect(listMovies(db)).toHaveLength(1);
   });
 });

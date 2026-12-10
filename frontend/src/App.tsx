@@ -3,7 +3,6 @@ import { MovieGrid } from './components/MovieGrid.tsx';
 import { MovieModal } from './components/MovieModal.tsx';
 import type { Movie } from './types.ts';
 import { TmdbAttribution } from './components/TmdbAttribution.tsx';
-import { SyncButton } from './components/SyncButton.tsx';
 import { SearchBar } from './components/SearchBar.tsx';
 import { matchesSearch } from './lib/search.ts';
 import { Lecteur } from './components/Lecteur.tsx';
@@ -75,7 +74,6 @@ export default function App({ fetchFn = fetch }: Props) {
                 {state.status === 'ready' && (
                     <Filtres tri={tri} onTriChange={setTri} filtre={filtre} onFiltreChange={setFiltre} />
                 )}
-                <SyncButton fetchFn={fetchFn} onSynced={() => setVersion((v) => v + 1)} />
                 <button type="button" className="bouton-parametres" onClick={() => setParametresOuverts(true)}>
                     Paramètres
                 </button>
@@ -115,7 +113,13 @@ export default function App({ fetchFn = fetch }: Props) {
                     fetchFn={fetchFn}
                 />
             )}
-            {parametresOuverts && <Parametres onClose={() => setParametresOuverts(false)} fetchFn={fetchFn} />}
+            {parametresOuverts && (
+                <Parametres
+                    onClose={() => setParametresOuverts(false)}
+                    onSynced={() => setVersion((v) => v + 1)}
+                    fetchFn={fetchFn}
+                />
+            )}
             <TmdbAttribution />
         </>
     );

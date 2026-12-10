@@ -9,9 +9,10 @@ import { buildApp, type SyncFn } from './app.ts';
 
 // Le dossier EpiKodi : un dossier qui contient un sous-dossier films/.
 //
-// GET /api/settings   -> { mediaRoot, found }
+// GET /api/settings   -> { mediaRoot, found, syncInterval }
 //   mediaRoot : le dossier choisi dans le site, sinon celui du .env (MEDIA_ROOT), sinon null
 //   found     : true si ce dossier et son sous-dossier films/ existent (faux si le disque est débranché)
+//   syncInterval : la synchro automatique, en heures (0 : désactivée) — voir app.library.test.ts
 //
 // PUT /api/settings   corps JSON : { mediaRoot: '/chemin/du/dossier' }
 //   Vérifie le dossier puis l'enregistre (table settings) ; répond comme GET.
@@ -58,7 +59,7 @@ describe('GET /api/settings', () => {
 
         const response = await app.inject({ method: 'GET', url: '/api/settings' });
 
-        expect(response.json()).toEqual({ mediaRoot: null, found: false });
+        expect(response.json()).toEqual({ mediaRoot: null, found: false, syncInterval: 0 });
     });
 
     test('utilise MEDIA_ROOT tant que rien n\'est choisi dans le site', async () => {
@@ -67,7 +68,7 @@ describe('GET /api/settings', () => {
 
         const response = await app.inject({ method: 'GET', url: '/api/settings' });
 
-        expect(response.json()).toEqual({ mediaRoot: racine, found: true });
+        expect(response.json()).toEqual({ mediaRoot: racine, found: true, syncInterval: 0 });
     });
 
     test('found vaut false quand le dossier a disparu (disque débranché)', async () => {
@@ -87,7 +88,7 @@ describe('PUT /api/settings', () => {
         const response = await enregistrer({ mediaRoot: racine });
 
         expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual({ mediaRoot: racine, found: true });
+        expect(response.json()).toEqual({ mediaRoot: racine, found: true, syncInterval: 0 });
         expect(getSetting(db, 'mediaRoot')).toBe(racine);
     });
 
@@ -154,7 +155,7 @@ describe('dans Docker (hostRoot)', () => {
         const response = await enregistrer({ mediaRoot: '/Volumes/SSHD/EpiKodi' });
 
         expect(response.statusCode).toBe(200);
-        expect(response.json()).toEqual({ mediaRoot: '/Volumes/SSHD/EpiKodi', found: true });
+        expect(response.json()).toEqual({ mediaRoot: '/Volumes/SSHD/EpiKodi', found: true, syncInterval: 0 });
     });
 
     test('on ne peut pas sortir de hostRoot avec ..', async () => {

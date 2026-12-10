@@ -1,14 +1,15 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type Database from 'better-sqlite3';
-import { getCastByMovieId, getMovieById, getProgress, getSetting, isFavorite, listMovies, saveProgress, saveSetting, setFavorite, type Movie } from './database.ts';
+import { compterFilms, getCastByMovieId, getMovieById, getProgress, getSetting, isFavorite, listMovies, saveProgress, saveSetting, setFavorite, supprimerFilmsCaches, type Movie } from './database.ts';
+import { cheminServeur, racine } from './dossier.ts';
+import { AucunDossier, creerSynchro, DejaEnCours, INTERVALLES, lireIntervalle, type SyncFn, type Synchro } from './synchro.ts';
 import { appliquerRegles, marquerVu } from './progress.ts';
-import { syncLibrary, type SyncSummary } from './sync.ts';
 import fastifyStatic from '@fastify/static';
 import { readFile, stat } from 'node:fs/promises';
 import path, { basename, dirname } from 'node:path';
 import { srtVersVtt, trouverSrt } from './subtitles.ts';
 
-export type SyncFn = (db: Database.Database, dossier: string) => Promise<SyncSummary>;
+export type { SyncFn };
 
 function publicProgress(db: Database.Database, movieId: number) {
     const sauvegarde = getProgress(db, movieId);
@@ -47,60 +48,66 @@ export type AppOptions = {
     mediaRoot?: string | null;
     hostRoot?: string;
     syncFn?: SyncFn;
+    // la synchronisation partagée avec la synchro automatique (server.ts) ;
+    // sinon buildApp en crée une avec syncFn
+    synchro?: Synchro;
     siteDir?: string | null;
 };
 
 export function buildApp(db: Database.Database,
-    { mediaRoot = null, hostRoot = '', syncFn = syncLibrary, siteDir = null }: AppOptions = {}): FastifyInstance {
+    { mediaRoot = null, hostRoot = '', syncFn, synchro, siteDir = null }: AppOptions = {}): FastifyInstance {
 
-    // Le dossier EpiKodi : celui choisi dans le site, sinon celui du .env (MEDIA_ROOT).
-    function racine(): string | null {
-        return getSetting(db, 'mediaRoot') ?? mediaRoot;
-    }
-
-    // Un chemin du Mac, tel que le serveur le voit. Dans Docker, les disques du Mac
-    // sont montés sous hostRoot (/hote) ; en dehors, hostRoot est vide et rien ne change.
-    // path.resolve enlève les « .. » : on ne peut pas sortir de hostRoot.
-    function cheminServeur(cheminMac: string): string {
-        return path.join(hostRoot, path.resolve('/', cheminMac));
-    }
+    const synchronisation = synchro ?? creerSynchro(db, { mediaRoot, hostRoot, syncFn });
 
     // Les films sont enregistrés avec leur chemin à partir du dossier EpiKodi (films/…).
     function cheminFichier(filePath: string): string {
-        const dossier = racine();
-        return dossier === null ? filePath : path.resolve(cheminServeur(dossier), filePath);
+        const dossier = racine(db, mediaRoot);
+        return dossier === null ? filePath : path.resolve(cheminServeur(hostRoot, dossier), filePath);
     }
 
     async function reglages() {
-        const dossier = racine();
+        const dossier = racine(db, mediaRoot);
         return {
             mediaRoot: dossier,
-            found: dossier !== null && (await estUnDossier(path.join(cheminServeur(dossier), 'films'))),
+            found: dossier !== null && (await estUnDossier(path.join(cheminServeur(hostRoot, dossier), 'films'))),
+            syncInterval: lireIntervalle(db),
         };
     }
 
     const app = Fastify();
     app.register(fastifyStatic, siteDir ? { root: siteDir } : { root: '/', serve: false });
     
-    let syncEnCours = false;
-
     app.post('/api/sync', async (request, reply) => {
-        const dossier = racine();
-        if (dossier === null) {
-            return reply.status(500).send({ error: 'Aucun dossier EpiKodi choisi (voir Paramètres)' });
-        }
-        if (syncEnCours) {
-            return reply.status(409).send({ error: 'Synchronisation déjà en cours' });
-        }
         try {
-            syncEnCours = true;
-            return await syncFn(db, cheminServeur(dossier));
+            return await synchronisation.lancer();
         } catch (error) {
+            if (error instanceof AucunDossier) {
+                return reply.status(500).send({ error: 'Aucun dossier EpiKodi choisi (voir Paramètres)' });
+            }
+            if (error instanceof DejaEnCours) {
+                return reply.status(409).send({ error: 'Synchronisation déjà en cours' });
+            }
             console.error(error);
             return reply.status(500).send({ error: 'La synchronisation a échoué' });
-        } finally {
-            syncEnCours = false;
         }
+    });
+
+    app.get('/api/library', async () => {
+        const { presents, caches } = compterFilms(db);
+        return { movies: presents, hidden: caches, lastSyncAt: getSetting(db, 'lastSyncAt') };
+    });
+
+    app.delete('/api/library/hidden', async () => {
+        return { deleted: supprimerFilmsCaches(db) };
+    });
+
+    app.put<{ Body: { hours?: unknown } }>('/api/settings/sync-interval', async (request, reply) => {
+        const { hours } = request.body ?? {};
+        if (typeof hours !== 'number' || !INTERVALLES.includes(hours)) {
+            return reply.status(400).send({ error: `hours doit valoir ${INTERVALLES.join(', ')}` });
+        }
+        saveSetting(db, 'syncInterval', String(hours));
+        return reglages();
     });
 
     app.get('/api/settings', async () => reglages());
@@ -112,10 +119,10 @@ export function buildApp(db: Database.Database,
         }
         const dossier = path.resolve('/', saisie.trim());
 
-        if (!(await estUnDossier(cheminServeur(dossier)))) {
+        if (!(await estUnDossier(cheminServeur(hostRoot, dossier)))) {
             return reply.status(400).send({ error: 'Dossier introuvable' });
         }
-        if (!(await estUnDossier(path.join(cheminServeur(dossier), 'films')))) {
+        if (!(await estUnDossier(path.join(cheminServeur(hostRoot, dossier), 'films')))) {
             return reply.status(400).send({ error: 'Ce dossier ne contient pas de sous-dossier « films »' });
         }
 
