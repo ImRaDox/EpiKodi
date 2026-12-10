@@ -12,7 +12,6 @@ type Message = { type: 'ok' | 'erreur'; texte: string };
 
 type Props = {
     onClose: () => void;
-    // appelé après « Actualiser », pour recharger la bibliothèque
     onSynced?: () => void;
     // pour les tests
     fetchFn?: (url: string, init?: RequestInit) => Promise<Response>;

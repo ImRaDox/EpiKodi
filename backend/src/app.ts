@@ -48,8 +48,6 @@ export type AppOptions = {
     mediaRoot?: string | null;
     hostRoot?: string;
     syncFn?: SyncFn;
-    // la synchronisation partagée avec la synchro automatique (server.ts) ;
-    // sinon buildApp en crée une avec syncFn
     synchro?: Synchro;
     siteDir?: string | null;
 };
@@ -59,7 +57,6 @@ export function buildApp(db: Database.Database,
 
     const synchronisation = synchro ?? creerSynchro(db, { mediaRoot, hostRoot, syncFn });
 
-    // Les films sont enregistrés avec leur chemin à partir du dossier EpiKodi (films/…).
     function cheminFichier(filePath: string): string {
         const dossier = racine(db, mediaRoot);
         return dossier === null ? filePath : path.resolve(cheminServeur(hostRoot, dossier), filePath);

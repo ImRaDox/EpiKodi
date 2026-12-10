@@ -1,8 +1,6 @@
 import type { SavedProgress } from './database.ts';
 
-// Les règles de la reprise de lecture : à partir de la position où le lecteur est arrivé,
-// décide ce qu'on retient. Le serveur les applique à chaque enregistrement, pour qu'elles
-// soient les mêmes partout (Mac, iPhone…).
+// appliquées par le serveur, pour être les mêmes sur tous les appareils
 
 export const DEBUT_IGNORE = 60;
 
@@ -23,9 +21,7 @@ export function appliquerRegles(position: number, duration: number, dejaVu: bool
     return { position, watched: dejaVu };
 }
 
-// Quand on marque un film à la main, avec le bouton de la fiche.
-//   vu     : la reprise repart au début, comme quand on finit le film
-//   non vu : on enlève juste la marque, la position de reprise est gardée
+// vu : la reprise repart au début / non vu : on garde la position
 export function marquerVu(actuel: SavedProgress | null, watched: boolean): SavedProgress {
     return {
         position: watched ? 0 : (actuel?.position ?? 0),

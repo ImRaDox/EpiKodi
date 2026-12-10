@@ -93,7 +93,7 @@ export function MovieModal({ movie, onClose, onPlay, onWatchedChange, onFavorite
                         Voir sur Letterboxd
                     </a>
                 </div>
-                {/* key : un autre film = un nouveau casting, repris de zéro */}
+                {/* key : nouveau film, nouveau casting */}
                 <Casting key={movie.id} movieId={movie.id} fetchFn={fetchFn} />
             </div>
         </div>

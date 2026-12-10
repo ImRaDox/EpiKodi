@@ -50,7 +50,7 @@ export default function App({ fetchFn = fetch }: Props) {
     const visibles = state.status === 'ready'
         ? trier(filtrer(state.movies.filter((movie) => matchesSearch(movie, search)), filtre), tri)
         : [];
-    // La fiche affiche toujours la version à jour du film (après « Marquer comme vu », par exemple).
+    // retrouvé dans la liste pour avoir toujours la version à jour
     const selectedMovie = state.status === 'ready' ? state.movies.find((movie) => movie.id === selectedId) ?? null : null;
 
     function lancerLecture(movie: Movie, startAt: number) {

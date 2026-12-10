@@ -35,7 +35,7 @@ export function filtrer(movies: Movie[], filtre: Filtre): Movie[] {
     }
 }
 
-// Compare deux valeurs qui peuvent manquer : les films sans valeur vont toujours à la fin.
+// les films sans valeur vont à la fin
 function manquantsALaFin<T>(a: T | null, b: T | null, comparer: (a: T, b: T) => number): number {
     if (a === null && b === null) return 0;
     if (a === null) return 1;

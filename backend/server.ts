@@ -5,7 +5,7 @@ import { creerSynchro, demarrerSynchroAuto } from './src/synchro.ts';
 
 const config = loadConfig();
 const db = createDatabase(config.dbPath);
-// Une seule synchronisation, partagée par le bouton « Actualiser » et la synchro automatique.
+// partagée entre « Actualiser » et la synchro automatique
 const synchro = creerSynchro(db, { mediaRoot: config.mediaRoot, hostRoot: config.hostRoot });
 const app = buildApp(db, { mediaRoot: config.mediaRoot, hostRoot: config.hostRoot, siteDir: config.siteDir, synchro });
 
