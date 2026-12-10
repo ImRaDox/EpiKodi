@@ -12,8 +12,7 @@ export type Synchro = {
     lancer: () => Promise<SyncSummary>;
 };
 
-// La synchronisation, partagée entre le bouton « Actualiser » et la synchro automatique :
-// une seule à la fois, et la date de la dernière réussie est retenue (réglage lastSyncAt).
+// une seule à la fois, que ce soit « Actualiser » ou la synchro automatique
 export function creerSynchro(
     db: Database.Database,
     { mediaRoot = null, hostRoot = '', syncFn = syncLibrary }: { mediaRoot?: string | null; hostRoot?: string; syncFn?: SyncFn } = {},
@@ -41,7 +40,7 @@ export function creerSynchro(
     };
 }
 
-// Les choix proposés dans les Paramètres, en heures. 0 : pas de synchro automatique.
+// en heures, 0 = désactivée
 export const INTERVALLES = [0, 1, 6, 24];
 
 export function lireIntervalle(db: Database.Database): number {
@@ -51,10 +50,7 @@ export function lireIntervalle(db: Database.Database): number {
 
 const UNE_HEURE = 60 * 60 * 1000;
 
-// La synchro automatique : toutes les minutes, on regarde si la dernière synchro est plus
-// vieille que l'intervalle choisi. Le réglage est relu à chaque fois : le changer dans le site
-// marche tout de suite, sans relancer le serveur. La première vérification a lieu au démarrage.
-// Renvoie une fonction pour l'arrêter.
+// Vérifie toutes les minutes. Le réglage est relu à chaque fois : pas besoin de redémarrer.
 export function demarrerSynchroAuto(
     db: Database.Database,
     synchro: Synchro,
@@ -67,7 +63,7 @@ export function demarrerSynchroAuto(
         if (heures === 0) {
             return;
         }
-        // Après un échec (disque débranché…), on attend aussi l'intervalle avant de réessayer.
+        // après un échec aussi, on attend l'intervalle avant de réessayer
         const derniereReussie = Date.parse(getSetting(db, 'lastSyncAt') ?? '') || 0;
         if (Date.now() - Math.max(derniereTentative, derniereReussie) < heures * UNE_HEURE) {
             return;

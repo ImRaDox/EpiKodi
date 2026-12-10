@@ -1,6 +1,4 @@
-/* EpiKodi : une salle de projection chez soi.
-   Fond velours bordeaux, texte blanc d'écran, une seule couleur vive (la lampe du projecteur)
-   réservée aux notes et au focus clavier. Les affiches portent toute la couleur de la page. */
+/* Une seule couleur vive (la lampe) pour les notes et le focus : la couleur, ce sont les affiches. */
 
 :root {
     --loge: #2e1a22;      /* fond d'une affiche qui charge ou qui manque */
@@ -43,10 +41,7 @@ img {
     outline-offset: 2px;
 }
 
-/* Titre de la page */
-
-/* Cachés à l'écran, mais toujours lus par les lecteurs d'écran
-   (le titre de la page et celui de la ligne « Reprendre la lecture ») */
+/* cachés à l'écran mais lus par les lecteurs d'écran */
 h1,
 .rangee-titre {
     position: absolute;
@@ -57,7 +52,7 @@ h1,
     white-space: nowrap;
 }
 
-/* Messages : chargement, erreur, bibliothèque vide */
+/* Messages */
 
 .status {
     margin: 0;
@@ -68,7 +63,7 @@ h1,
     color: var(--alerte);
 }
 
-/* Grille : autant de colonnes que la largeur le permet (2 sur téléphone, 6 ou 7 sur grand écran) */
+/* Grille */
 
 .grille {
     display: grid;
@@ -76,7 +71,7 @@ h1,
     gap: 1.5rem 1rem;
 }
 
-/* Ligne « Reprendre la lecture » : une seule rangée de cartes, qui défile sur le côté */
+/* Reprendre la lecture */
 .rangee {
     margin-bottom: 2rem;
 }
@@ -93,7 +88,7 @@ h1,
 /* Carte d'un film */
 
 .card {
-    position: relative; /* sert de repère à la note, posée sur l'affiche */
+    position: relative;
 }
 
 .poster {
@@ -164,7 +159,7 @@ img.poster {
     font-weight: 600;
 }
 
-/* Carte cliquable : le bouton du titre couvre toute la carte */
+/* le bouton du titre couvre toute la carte */
 
 .card-bouton {
     padding: 0;
@@ -191,7 +186,6 @@ img.poster {
     outline-offset: 2px;
 }
 
-/* Au survol, l'affiche monte, avec tout ce qui est posé dessus */
 .poster,
 .card-progression,
 .favori,
@@ -216,9 +210,7 @@ img.poster {
     }
 }
 
-/* Fenêtre d'un film : noir, sobre */
-
-/* Fenêtre d'un film : bannière floutée tirée de l'affiche */
+/* Fiche d'un film */
 
 .fond {
     position: fixed;
@@ -246,7 +238,6 @@ img.poster {
     margin: 0;
 }
 
-/* La bannière : l'affiche, très floutée, qui s'efface vers le noir */
 .fenetre-banniere {
     position: absolute;
     top: 0;
@@ -354,7 +345,6 @@ img.fenetre-affiche {
     color: #000;
 }
 
-/* Vu, favoris, Letterboxd : des liens discrets sous les boutons de lecture */
 .fenetre-secondaires {
     display: flex;
     flex-wrap: wrap;
@@ -389,7 +379,6 @@ img.fenetre-affiche {
     color: var(--alerte);
 }
 
-/* La croix, ronde, en haut à droite */
 .fenetre .fenetre-fermer {
     position: absolute;
     top: 0.75rem;
@@ -413,7 +402,6 @@ img.fenetre-affiche {
 
 .fenetre-note { display: none; }
 
-/* Sur téléphone : affiche plus petite */
 @media (max-width: 30rem) {
     .fenetre-entete {
         padding-top: 4rem;
@@ -486,7 +474,7 @@ img.fenetre-affiche {
     margin: 0;
 }
 
-/* Barre de recherche, au-dessus de la grille */
+/* Recherche */
 
 .recherche {
     display: block;
@@ -516,7 +504,7 @@ img.fenetre-affiche {
     border-color: var(--ecran);
 }
 
-/* Barre d'outils : recherche et bouton Actualiser sur la même ligne */
+/* Barre d'outils */
 
 .outils {
     display: flex;
@@ -532,7 +520,6 @@ img.fenetre-affiche {
     margin: 0;
 }
 
-/* Paramètres à droite : « gérer » est séparé de « chercher » */
 .bouton-parametres {
     margin-left: auto;
 }
@@ -585,7 +572,6 @@ img.fenetre-affiche {
     margin-top: 0.75rem;
 }
 
-/* Les parties de la fenêtre : Bibliothèque, Synchronisation automatique */
 .parametres-section {
     display: grid;
     gap: 0.625rem;
@@ -632,7 +618,7 @@ img.fenetre-affiche {
     color: #000;
 }
 
-/* Menus « Trier par » et « Afficher » */
+/* Tri et filtres */
 
 .filtres {
     display: flex;
@@ -720,7 +706,7 @@ img.fenetre-affiche {
     cursor: pointer;
 }
 
-/* Casting, dans la fiche : une rangée de visages ronds qui défile de côté */
+/* Casting */
 .casting {
     min-width: 0;
 }
@@ -780,8 +766,9 @@ img.fenetre-affiche {
     line-height: 1.2;
 }
 
-/* Reprise de lecture : la barre sous l'affiche, le repère « Vu » */
-/* Posée sur le bas de l'affiche (marge négative) : les titres restent alignés d'une carte à l'autre */
+/* Progression et « Vu » */
+
+/* marge négative : posée sur l'affiche, pour garder les titres alignés */
 .card-progression {
     position: relative;
     height: 3px;
@@ -803,7 +790,6 @@ img.fenetre-affiche {
     font-weight: 600;
 }
 
-/* En pastille sur l'affiche, en haut à droite, comme le cœur en haut à gauche */
 .vu {
     position: absolute;
     top: 0.5rem;

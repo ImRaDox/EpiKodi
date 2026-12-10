@@ -9,6 +9,6 @@ export default defineConfig({
     },
     test: {
         environment: 'jsdom',
-        setupFiles: './src/test/setup-tests.ts',
+        setupFiles: './tests/setup.ts',
     },
 });

@@ -1,13 +1,6 @@
 import { fileURLToPath } from 'node:url';
 
-// Réglages du serveur, lus dans les variables d'environnement (fichier backend/.env).
-//   PORT       port HTTP de l'API (3000 par défaut)
-//   DB_PATH    fichier SQLite (par défaut backend/epikodi.sqlite, quel que soit
-//              le dossier depuis lequel on lance la commande)
-//   MEDIA_ROOT dossier EpiKodi par défaut, tant qu'aucun n'est choisi dans le site (aucun par défaut)
-//   HOST_ROOT  dans Docker, l'endroit où les disques du Mac sont montés (/hote) ; vide en dehors
-//   SITE_DIR   dossier du site construit, envoyé par le serveur (aucun par défaut : en dev, c'est Vite)
-// Une variable vide (`MEDIA_ROOT=`) compte comme absente.
+// Lus dans backend/.env (voir .env.example). Une variable vide compte comme absente.
 
 export type Config = {
     port: number;

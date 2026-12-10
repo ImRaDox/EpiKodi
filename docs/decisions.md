@@ -86,10 +86,11 @@ Pour chaque choix : ce que j'ai décidé, pourquoi, et ce que j'ai laissé de c�
 - Serveur : `src/` pour la logique, `scripts/` pour les commandes comme `npm run sync`.
 - Les réglages (port, emplacement de la base, dossier de films) sont dans le fichier `.env`, et plus écrits directement dans le code.
 - `npm run dev`, à la racine, lance le serveur et le site en même temps.
+- Les tests sont tous dans un dossier `tests/`, à côté de `src/`, avec la même organisation à l'intérieur (`tests/components/` pour `src/components/`…).
 
 **Pourquoi :** au début, tous mes fichiers étaient au même endroit et je m'y perdais. Maintenant, je sais tout de suite où chercher. Les réglages dans `.env` me permettront aussi de lancer le projet ailleurs, avec Docker par exemple, sans toucher au code.
 
-**Ce que j'ai écarté :** mettre tous les tests dans un dossier séparé. J'ai préféré garder chaque test à côté du fichier qu'il teste, pour ne pas oublier de le modifier en même temps.
+**Ce que j'ai changé en route :** au début, chaque test était à côté du fichier qu'il teste. Avec le temps, `src/` contenait autant de tests que de code et je ne voyais plus l'architecture. Je les ai donc regroupés dans `tests/`. Comme l'organisation est la même des deux côtés, je retrouve quand même tout de suite le test d'un fichier.
 
 ## 11. La lecture des films : dans le navigateur quand c'est possible, sinon dans VLC
 
