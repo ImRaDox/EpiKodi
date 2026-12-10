@@ -85,6 +85,8 @@ export function MovieModal({ movie, onClose, onPlay, onWatchedChange, onFavorite
                         </button>
                     )}
                     <BoutonVlc movie={movie} principal={!onPlay} />
+                </div>
+                <div className="fenetre-secondaires">
                     <BoutonVu movie={movie} onChange={onWatchedChange} fetchFn={fetchFn} />
                     <BoutonFavori movie={movie} onChange={onFavoriteChange} fetchFn={fetchFn} />
                     <a href={letterboxdUrl(movie)} target="_blank" rel="noopener noreferrer">

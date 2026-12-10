@@ -8,6 +8,7 @@
     --voile: #b9a69d;     /* texte secondaire (année, messages) */
     --lampe: #e8a33d;     /* notes et focus clavier */
     --alerte: #ff9b8a;    /* message d'erreur */
+    --bordure: #4a3a40;   /* bord des champs et des boutons */
 
     color-scheme: dark;
 }
@@ -44,14 +45,16 @@ img {
 
 /* Titre de la page */
 
-h1 {
-    display: none;
-    margin: 0 0 1.5rem;
-    font-family: 'Barlow Condensed', 'Barlow', sans-serif;
-    font-weight: 700;
-    font-size: clamp(2.5rem, 8vw, 4.5rem);
-    line-height: 1;
-    letter-spacing: 0.01em;
+/* Cachés à l'écran, mais toujours lus par les lecteurs d'écran
+   (le titre de la page et celui de la ligne « Reprendre la lecture ») */
+h1,
+.rangee-titre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 /* Messages : chargement, erreur, bibliothèque vide */
@@ -76,12 +79,6 @@ h1 {
 /* Ligne « Reprendre la lecture » : une seule rangée de cartes, qui défile sur le côté */
 .rangee {
     margin-bottom: 2rem;
-}
-
-.rangee-titre {
-    margin: 0 0 0.75rem;
-    font-size: 1.1rem;
-    color: var(--voile);
 }
 
 .rangee-films {
@@ -194,20 +191,27 @@ img.poster {
     outline-offset: 2px;
 }
 
-.poster {
+/* Au survol, l'affiche monte, avec tout ce qui est posé dessus */
+.poster,
+.card-progression,
+.favori,
+.vu {
     transition: transform 150ms ease;
 }
 
-.card:hover .poster {
+.card:hover :is(.poster, .card-progression, .favori, .vu) {
     transform: translateY(-4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .poster {
+    .poster,
+    .card-progression,
+    .favori,
+    .vu {
         transition: none;
     }
 
-    .card:hover .poster {
+    .card:hover :is(.poster, .card-progression, .favori, .vu) {
         transform: none;
     }
 }
@@ -301,14 +305,9 @@ img.fenetre-affiche {
 
 .fenetre-infos {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.75rem;
     margin-top: 0.375rem;
     color: #b0b0b0;
-}
-
-.fenetre-infos > * + *::before {
-    content: '·';
-    margin-right: 0.5rem;
 }
 
 .fenetre-corps {
@@ -353,6 +352,31 @@ img.fenetre-affiche {
     border-color: var(--ecran);
     background: var(--ecran);
     color: #000;
+}
+
+/* Vu, favoris, Letterboxd : des liens discrets sous les boutons de lecture */
+.fenetre-secondaires {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    margin-top: -0.5rem;
+}
+
+.fenetre .fenetre-secondaires a,
+.fenetre .fenetre-secondaires button {
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    color: var(--voile);
+}
+
+.fenetre .fenetre-secondaires a:hover,
+.fenetre .fenetre-secondaires button:hover {
+    background: none;
+    color: var(--ecran);
+    text-decoration: underline;
+    text-underline-offset: 3px;
 }
 
 .fenetre button:disabled {
@@ -430,8 +454,9 @@ img.fenetre-affiche {
 }
 
 .sync button {
-    padding: 0.5rem 1rem;
-    border: 1px solid #5a5a5a;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--bordure);
     border-radius: 0.25rem;
     background: transparent;
     color: var(--ecran);
@@ -468,9 +493,10 @@ img.fenetre-affiche {
     display: block;
     width: 100%;
     max-width: 24rem;
+    height: 2.5rem;
     margin: 0 0 1.5rem;
-    padding: 0.500rem 0.875rem;
-    border: 1px solid #5a5a5a;
+    padding: 0 0.875rem;
+    border: 1px solid var(--bordure);
     border-radius: 0.25rem;
     background: transparent;
     color: var(--ecran);
@@ -497,8 +523,8 @@ img.fenetre-affiche {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.5rem;
-    margin-bottom: 1.5rem;
+    gap: 0.75rem 1rem;
+    margin-bottom: 2.25rem;
 }
 
 .outils .recherche {
@@ -509,11 +535,13 @@ img.fenetre-affiche {
 
 .outils .sync {
     margin-top: 0;
+    margin-left: auto; /* Actualiser et Paramètres à droite : « gérer » est séparé de « chercher » */
 }
 
 .bouton-parametres {
-    padding: 0.5rem 1rem;
-    border: 1px solid #5a5a5a;
+    height: 2.5rem;
+    padding: 0 1rem;
+    border: 1px solid var(--bordure);
     border-radius: 0.25rem;
     background: transparent;
     color: var(--ecran);
@@ -574,12 +602,37 @@ img.fenetre-affiche {
 }
 
 .filtres select {
-    padding: 0.45rem 0.6rem;
-    border: 1px solid #5a5a5a;
+    height: 2.5rem;
+    padding: 0 0.5rem 0 0.875rem;
+    border: 1px solid var(--bordure);
     border-radius: 0.25rem;
-    background: var(--loge);
+    background: transparent;
     color: var(--ecran);
     font: inherit;
+}
+
+@media (max-width: 40rem) {
+    .filtres {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+
+    .filtres label {
+        display: grid;
+        gap: 0.25rem;
+        font-size: 0.8125rem;
+    }
+
+    .filtres select {
+        width: 100%;
+        font-size: 1rem;
+    }
+
+    .outils .sync {
+        margin-left: 0;
+    }
 }
 
 .filtres select:focus-visible {
@@ -628,11 +681,10 @@ img.fenetre-affiche {
 
 .casting h3 {
     margin: 0 0 0.75rem;
-    color: var(--voile);
-    font-size: 0.85rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: 'Barlow Condensed', 'Barlow', sans-serif;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
 }
 
 .casting-liste {
@@ -683,12 +735,14 @@ img.fenetre-affiche {
 }
 
 /* Reprise de lecture : la barre sous l'affiche, le repère « Vu » */
+/* Posée sur le bas de l'affiche (marge négative) : les titres restent alignés d'une carte à l'autre */
 .card-progression {
-    height: 0.25rem;
-    margin-top: 0.375rem;
+    position: relative;
+    height: 3px;
+    margin-top: -3px;
     overflow: hidden;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--voile) 30%, transparent);
+    border-radius: 0 0 0.25rem 0.25rem;
+    background: rgb(0 0 0 / 0.55);
 }
 
 .card-progression span {
@@ -703,9 +757,17 @@ img.fenetre-affiche {
     font-weight: 600;
 }
 
+/* En pastille sur l'affiche, en haut à droite, comme le cœur en haut à gauche */
 .vu {
-    margin: 0.125rem 0 0;
-    font-size: 0.8125rem;
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    margin: 0;
+    padding: 0.125rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--loge) 85%, transparent);
+    font-size: 0.75rem;
+    line-height: 1.4;
 }
 
 .parametres-etat.status-erreur {
