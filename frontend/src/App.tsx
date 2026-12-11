@@ -10,6 +10,7 @@ import { RangeeReprendre } from './components/RangeeReprendre.tsx';
 import { Filtres } from './components/Filtres.tsx';
 import { Parametres } from './components/Parametres.tsx';
 import { filtrer, trier, type Filtre, type Tri } from './lib/tri.ts';
+import { Musique } from './components/Musique.tsx';
 
 type State =
     | { status: 'loading' }
@@ -30,6 +31,7 @@ export default function App({ fetchFn = fetch }: Props) {
     const [tri, setTri] = useState<Tri>('ajout');
     const [filtre, setFiltre] = useState<Filtre>('tous');
     const [parametresOuverts, setParametresOuverts] = useState(false);
+    const [vue, setVue] = useState<'films' | 'musique'>('films');
 
     useEffect(() => {
         async function load() {
@@ -70,24 +72,27 @@ export default function App({ fetchFn = fetch }: Props) {
         <>
             <h1>EpiKodi</h1>
             <div className="outils">
-                {state.status === 'ready' && <SearchBar value={search} onChange={setSearch} />}
-                {state.status === 'ready' && (
+                {vue === 'films' && state.status === 'ready' && <SearchBar value={search} onChange={setSearch} />}
+                {vue === 'films' && state.status === 'ready' && (
                     <Filtres tri={tri} onTriChange={setTri} filtre={filtre} onFiltreChange={setFiltre} />
                 )}
+                <button type="button" className="bouton-parametres" onClick={() => setVue(vue === 'films' ? 'musique' : 'films')}>
+                    {vue === 'films' ? 'Musique' : 'Films'}
+                </button>
                 <button type="button" className="bouton-parametres" onClick={() => setParametresOuverts(true)}>
                     Paramètres
                 </button>
             </div>
-            {state.status === 'loading' && <p className="status">Chargement…</p>}
-            {state.status === 'error' && (
+            {vue === 'films' && state.status === 'loading' && <p className="status">Chargement…</p>}
+            {vue === 'films' && state.status === 'error' && (
                 <p role="alert" className="status status-erreur">
                     Impossible de charger la bibliothèque
                 </p>
             )}
-            {state.status === 'ready' && search.trim() === '' && (
+            {vue === 'films' && state.status === 'ready' && search.trim() === '' && (
                 <RangeeReprendre movies={state.movies} onSelect={(movie) => setSelectedId(movie.id)} />
             )}
-            {state.status === 'ready' && (
+            {vue === 'musique' ? <Musique /> : state.status === 'ready' && (
                 visibles.length === 0 && state.movies.length > 0
                     ? <p className="status">
                         {search.trim() !== '' ? `Aucun film ne correspond à « ${search.trim()} »` : 'Aucun film dans cette sélection'}
@@ -120,7 +125,7 @@ export default function App({ fetchFn = fetch }: Props) {
                     fetchFn={fetchFn}
                 />
             )}
-            <TmdbAttribution />
+            {vue === 'films' && <TmdbAttribution />}
         </>
     );
 }

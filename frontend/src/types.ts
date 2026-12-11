@@ -28,3 +28,11 @@ export type CastMember = {
     character: string | null;
     photoUrl: string | null;
 };
+
+export type Morceau = {
+    id: number;
+    titre: string;
+    artiste: string | null;
+    album: string | null;
+    piste: number | null;
+};

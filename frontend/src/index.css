@@ -524,6 +524,10 @@ img.fenetre-affiche {
     margin-left: auto;
 }
 
+.bouton-parametres + .bouton-parametres {
+    margin-left: 0;
+}
+
 .bouton-parametres {
     height: 2.5rem;
     padding: 0 1rem;
@@ -804,4 +808,8 @@ img.fenetre-affiche {
 
 .parametres-etat.status-erreur {
     color: var(--alerte);
+}
+
+.album img {
+    width: 200px;
 }

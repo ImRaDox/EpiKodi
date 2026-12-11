@@ -8,6 +8,7 @@ import fastifyStatic from '@fastify/static';
 import { readFile, stat } from 'node:fs/promises';
 import path, { basename, dirname } from 'node:path';
 import { srtVersVtt, trouverSrt } from './subtitles.ts';
+import { listerMorceaux, lirePochette } from './musique.ts';
 
 export type { SyncFn };
 
@@ -44,6 +45,8 @@ function estUnNombrePositif(valeur: unknown): valeur is number {
     return typeof valeur === 'number' && Number.isFinite(valeur) && valeur >= 0;
 }
 
+
+
 export type AppOptions = {
     mediaRoot?: string | null;
     hostRoot?: string;
@@ -60,6 +63,11 @@ export function buildApp(db: Database.Database,
     function cheminFichier(filePath: string): string {
         const dossier = racine(db, mediaRoot);
         return dossier === null ? filePath : path.resolve(cheminServeur(hostRoot, dossier), filePath);
+    }
+
+    function dossierMusiques(): string | null {
+        const dossier = racine(db, mediaRoot);
+        return dossier === null ? null : path.join(cheminServeur(hostRoot, dossier), 'musiques');
     }
 
     async function reglages() {
@@ -279,6 +287,59 @@ export function buildApp(db: Database.Database,
         }
         const texte = await readFile(srt, 'utf8');
         return reply.type('text/vtt; charset=utf-8').send(srtVersVtt(texte));
+    });
+
+    app.get('/api/musiques', async (request, reply) => {
+        const dossier = dossierMusiques();
+        if (dossier === null) {
+            return reply.status(500).send({ error: 'Aucun dossier EpiKodi choisi (voir Paramètres)' });
+        }
+        try {
+            const morceaux = await listerMorceaux(dossier);
+            return morceaux.map(({ chemin, ...reste }) => reste);
+        }
+        catch (error) {
+            return []
+        }
+    });
+
+    app.get<{ Params: { id: string } }>('/api/musiques/:id/stream', async (request, reply) => {
+        if (isNaN(Number(request.params.id))) {
+            return reply.status(400).send({ error: 'Identifiant invalide' });
+        }
+        const dossier = dossierMusiques();
+        if (dossier === null) {
+            return reply.status(500).send({ error: 'Aucun dossier EpiKodi choisi (voir Paramètres)' });
+        }
+        const morceaux = await listerMorceaux(dossier);
+        const morceau = morceaux.find((m) => m.id === Number(request.params.id));
+        if (!morceau) {
+            return reply.status(404).send({ error: 'Morceau introuvable'});
+        }
+        return reply.sendFile(basename(morceau.chemin), dirname(morceau.chemin), {
+            etag: false,
+            lastModified: false,
+            cacheControl: false, });
+        });
+    
+    app.get<{ Params: { id: string } }>('/api/musiques/:id/cover', async (request, reply) => {
+        if (isNaN(Number(request.params.id))) {
+            return reply.status(400).send({ error: 'Identifiant invalide' });
+        }
+        const dossier = dossierMusiques();
+        if (dossier === null) {
+            return reply.status(500).send({ error: 'Aucun dossier EpiKodi choisi (voir Paramètres)' });
+        }
+        const morceaux = await listerMorceaux(dossier);
+        const morceau = morceaux.find((m) => m.id === Number(request.params.id));
+        if (!morceau) {
+            return reply.status(404).send({ error: 'Morceau introuvable'});
+        }
+        const pochette = await lirePochette(morceau.chemin);
+        if (!pochette) {
+            return reply.status(404).send({ error: 'Pas de pochette' });
+        }
+        return reply.type(pochette.format).send(Buffer.from(pochette.data));
     });
     return app;
 }
