@@ -2,8 +2,9 @@ import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 
 const VIDEO_EXTENSIONS = ['.mp4', '.mkv'];
+export const AUDIO_EXTENSIONS = ['.mp3', '.m4a', '.flac'];
 
-export async function scanDirectory(dossier: string): Promise<string[]> {
+export async function scanDirectory(dossier: string, extensions: string[] = VIDEO_EXTENSIONS): Promise<string[]> {
     const resultats: string[] = [];
     const entrees = await readdir(dossier, { withFileTypes: true });
 
@@ -14,9 +15,9 @@ export async function scanDirectory(dossier: string): Promise<string[]> {
             continue;
         }
         if (entree.isDirectory()) {
-            const sousResultats = await scanDirectory(cheminComplet);
+            const sousResultats = await scanDirectory(cheminComplet, extensions);
             resultats.push(...sousResultats);
-        } else if (VIDEO_EXTENSIONS.includes(path.extname(entree.name).toLowerCase())) {
+        } else if (extensions.includes(path.extname(entree.name).toLowerCase())) {
             resultats.push(cheminComplet);
         }
     }
