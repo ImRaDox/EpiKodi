@@ -598,7 +598,8 @@ img.fenetre-affiche {
 .parametres-choix {
     display: flex;
     align-items: center;
-    gap: 0.75rem;    font-weight: 400;
+    gap: 0.75rem;
+    font-weight: 400;
 }
 
 .parametres-choix select {
@@ -810,6 +811,70 @@ img.fenetre-affiche {
     color: var(--alerte);
 }
 
-.album img {
-    width: 200px;
+.ipod-liste {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.ipod-ligne {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+}
+
+.ipod-ligne:hover,
+.ipod-ligne:focus-visible {
+    background: #3a3a3c;
+}
+
+.ipod-mini {
+    width: 40px;
+    height: 40px;
+    border-radius: 2px;
+    flex: none;
+    object-fit: cover;
+}
+
+.ipod-sec {
+    display: block;
+    font-size: 0.75rem;
+    color: #8f8f8f;
+}
+
+.ipod-tete {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid #2a2a2a;
+    font-weight: 600;
+}
+
+.ipod-retour {
+    background: none;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+}
+
+.ipod-numero {
+    width: 1.5rem;
+    text-align: right;
+    color: #8f8f8f;
+}
+
+.ipod-ligne.actif {
+    background: #3a3a3c;
 }
