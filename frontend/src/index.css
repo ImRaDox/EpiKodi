@@ -878,3 +878,95 @@ img.fenetre-affiche {
 .ipod-ligne.actif {
     background: #3a3a3c;
 }
+
+.musique {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 2rem;
+    align-items: start;
+}
+
+
+
+.musique-pochette {
+    display: block;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 400px;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+@media (max-width: 50rem) {
+    .musique {
+        grid-template-columns: 1fr;
+    }
+}
+
+.musique-lecteur .rhap_container {
+    background: none;
+    box-shadow: none;
+}
+
+.musique-lecteur .rhap_time {
+    color: var(--voile);
+}
+
+.musique-lecteur .rhap_main-controls-button,
+.musique-lecteur .rhap_volume-button,
+.musique-lecteur .rhap_repeat-button {
+    color: var(--ecran);
+}
+
+.musique-lecteur .rhap_progress-bar,
+.musique-lecteur .rhap_download-progress,
+.musique-lecteur .rhap_volume-bar {
+    background: var(--bordure);
+}
+
+.musique-lecteur .rhap_progress-filled,
+.musique-lecteur .rhap_progress-indicator,
+.musique-lecteur .rhap_volume-filled,
+.musique-lecteur .rhap_volume-indicator {
+    background: var(--ecran);
+    box-shadow: none;
+}
+
+.musique-titre {
+    font-size: 1.5rem;
+    margin: 1.5rem 0 0.25rem;
+}
+
+.musique-artiste {
+    color: var(--voile);
+    margin: 0 0 1rem;
+}
+
+.musique-fond {
+    position: fixed;
+    inset: -40px;
+    z-index: -1;
+    background-size: cover;
+    background-position: center;
+    filter: blur(40px) brightness(0.35);
+}
+
+.musique-lecteur {
+    position: sticky;
+    top: 1rem;
+    text-align: center;
+    padding-top: 3rem;
+}
+
+.musique-pochette-bouton {
+    display: block;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
