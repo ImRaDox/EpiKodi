@@ -1,12 +1,12 @@
-/* Une seule couleur vive (la lampe) pour les notes et le focus : la couleur, ce sont les affiches. */
+/* Noir et blanc : la couleur, ce sont les affiches et les pochettes. */
 
 :root {
-    --loge: #2e1a22;      /* fond d'une affiche qui charge ou qui manque */
-    --ecran: #f3ece2;     /* texte principal */
-    --voile: #b9a69d;     /* texte secondaire (année, messages) */
-    --lampe: #e8a33d;     /* notes et focus clavier */
-    --alerte: #ff9b8a;    /* message d'erreur */
-    --bordure: #4a3a40;   /* bord des champs et des boutons */
+    --loge: #1a1a1a;      /* fond d'une affiche qui charge ou qui manque */
+    --ecran: #ededed;     /* texte principal */
+    --voile: #8f8f8f;     /* texte secondaire (année, messages) */
+    --lampe: #ededed;     /* notes et focus clavier */
+    --alerte: #ededed;    /* message d'erreur */
+    --bordure: #3a3a3a;   /* bord des champs et des boutons */
 
     color-scheme: dark;
 }
