@@ -953,11 +953,41 @@ img.fenetre-affiche {
     filter: blur(40px) brightness(0.35);
 }
 
+/* en mode musique, la page tient dans l'écran : seule la liste défile */
+#root:has(.musique) {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+#root:has(.musique) .musique {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+}
+
+.musique-navigation {
+    height: 100%;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--bordure) transparent;
+}
+
 .musique-lecteur {
-    position: sticky;
-    top: 1rem;
+    align-self: center;
     text-align: center;
-    padding-top: 3rem;
+}
+
+@media (max-width: 50rem) {
+    #root:has(.musique) {
+        height: auto;
+        display: block;
+    }
+
+    .musique-navigation {
+        height: auto;
+        overflow-y: visible;
+    }
 }
 
 .musique-pochette-bouton {
